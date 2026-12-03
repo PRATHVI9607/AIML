@@ -16,6 +16,9 @@ X_test = scaler.transform(X_test)
 
 lr = float(input('Enter learning rate: '))
 iterations = int(input('Enter number of iterations: '))
+if lr <= 0 or iterations < 1:
+    print('Invalid input: learning rate must be above 0 and iterations at least 1.')
+    exit()
 
 w = np.zeros(X_train.shape[1])
 b = 0

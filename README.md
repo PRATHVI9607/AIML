@@ -210,7 +210,7 @@ The algorithm carries two numbers down the tree:
 - **α (alpha):** the best score the **MAX** player is already guaranteed somewhere on the path from the root. It starts at $-\infty$ and only goes up.
 - **β (beta):** the best score the **MIN** player is already guaranteed somewhere on the path from the root. It starts at $+\infty$ and only goes down.
 
-The real value of the game is always somewhere in the window $[\alpha, \beta]$.
+Only values inside the window $(\alpha, \beta)$ can still change the final answer. A node whose value is certain to fall outside it can be skipped.
 
 **Pruning rule:** as soon as $\beta \le \alpha$ at a node, stop exploring its remaining children.
 
@@ -281,17 +281,32 @@ Best value: 3
 
 The first MIN node `[3 12 8]` is worth 3, so the root has α = 3. The second MIN node sees 2 first, so it can force ≤ 2. MAX already has 3, so the rest of that node, `[4, 6]`, is skipped.
 
-20 leaves, branching `2 5 2` (2 × 5 × 2 = 20):
+20 leaves, branching `2 2 5` (2 × 2 × 5 = 20):
 
 ```
-Branching factor at each level, top to bottom (e.g. 3 2): 2 5 2
+Branching factor at each level, top to bottom (e.g. 3 2): 2 2 5
 Leaf values, left to right: 4 8 15 16 23 42 7 1 9 3 12 5 6 2 11 19 13 17 10 14
-Pruned [16]: alpha=15 >= beta=8
-Pruned [42]: alpha=23 >= beta=8
-Pruned [3]: alpha=9 >= beta=7
-Pruned [11, 19, 13, 17, 10, 14]: alpha=7 >= beta=6
-Best value: 7
+Pruned [7, 1, 9, 3]: alpha=42 >= beta=23
+Pruned [19, 13, 17, 10, 14]: alpha=23 >= beta=12
+Best value: 23
 ```
+
+The tree it builds:
+
+```
+MAX  all 20 leaves                            = 23
+├─ MIN  [4 8 15 16 23 42 7 1 9 3]             = 23
+│   ├─ MAX  [4 8 15 16 23]                    = 23
+│   └─ MAX  [42 7 1 9 3]                      = 42
+└─ MIN  [12 5 6 2 11 19 13 17 10 14]          = 12
+    ├─ MAX  [12 5 6 2 11]                     = 12
+    └─ MAX  [19 13 17 10 14]                  = 19
+```
+
+1. The left MIN node gets 23 from its first child, so β = 23. Its second child `[42 7 1 9 3]` (MAX) sees 42 first, so α = 42 ≥ β = 23: **prune `[7, 1, 9, 3]`**. MIN won't pick a branch worth ≥ 42 when it has 23.
+2. The root now has α = 23. The right MIN node gets 12 from its first child, so β = 12 ≤ α = 23: **prune the whole last group `[19, 13, 17, 10, 14]`**. MAX won't pick a branch worth ≤ 12 when it has 23.
+
+9 of the 20 leaves were never looked at.
 
 Each "Pruned" line shows the leaves that were skipped.
 
@@ -321,11 +336,9 @@ Each "Pruned" line shows the leaves that were skipped.
 - **L18** Returns the node's value.
 - **L21** Reads the branching factors. `.split()` cuts the text at the spaces, and `int(v)` turns each piece into a number.
 - **L22** Reads the leaf values the same way.
-- **L24** Checks the input:
-  - every branching factor must be at least 1;
-  - `math.prod(branching)` multiplies the branching factors together. The number of leaves must equal that product, or the leaves can't be split into equal groups.
-- **L25** If the input is wrong, prints how many leaves are needed.
-- **L26-27** Otherwise, start at the root with all the leaves and all the branching factors, window $(-\infty, +\infty)$, MAX to move, and print the result.
+- **L24-25** Every branching factor must be at least 1. A node can't have 0 or a negative number of children, so print an error.
+- **L26-27** `math.prod(branching)` multiplies the branching factors together. The number of leaves must equal that product, or the leaves can't be split into equal groups. If it doesn't, print how many leaves are needed.
+- **L28-29** Otherwise, start at the root with all the leaves and all the branching factors, window $(-\infty, +\infty)$, MAX to move, and print the result.
 
 `alpha` and `beta` are plain numbers passed **by value**. Each call has its own copy, so a tightened window only affects that node's own children, never its siblings. That is exactly how the algorithm is defined.
 
@@ -402,19 +415,20 @@ f(x)
 - **L13** Reads your function as text, for example `sin(x) + x/5`.
 - **L14** Reads the start point. `float(...)` turns the text into a number. Typing something that isn't a number stops the program with a `ValueError`.
 - **L15** Reads the step size the same way.
-- **L16** `iters = 1000` sets the move limit. It is stored in a variable so that L26 can compare against the same number.
-- **L18** Turns your text into a function of `x`.
+- **L16-18** A step size of 0 (or below) can never move, so the program would call the start point a peak. It prints an error and `exit()` stops the program.
+- **L19** `iters = 1000` sets the move limit. It is stored in a variable so that L29 can compare against the same number.
+- **L21** Turns your text into a function of `x`.
   - `lambda x: ...` is a small unnamed function.
   - `eval(...)` runs the text as Python code each time the function is called, using the current `x`.
   - `expr.replace('^', '**')` lets you write `x^2`. In Python, `^` means something else (bitwise XOR), and `**` is the power operator.
   - `eval` runs any Python code, so only type expressions you trust.
-- **L20-21** Runs the search.
-- **L22-23** If anything goes wrong, print the problem instead of crashing. Typical causes:
+- **L23-24** Runs the search.
+- **L25-26** If anything goes wrong, print the problem instead of crashing. Typical causes:
   - a typing mistake in the expression;
   - an unknown name, like `foo(x)`;
   - a function that isn't defined at some point the search visits. For example, `log(x)` fails if the search reaches $x \le 0$.
-- **L24-25** `else:` runs only if no error happened. It prints the result to 4 decimals. Rounding hides floating-point noise: adding 0.1 thirty times gives `3.0000000000000013`, not exactly 3.
-- **L26-27** If all 1000 moves were used, warn that the result is probably not a peak.
+- **L27-28** `else:` runs only if no error happened. It prints the result to 4 decimals. Rounding hides floating-point noise: adding 0.1 thirty times gives `3.0000000000000013`, not exactly 3.
+- **L29-30** If all 1000 moves were used, warn that the result is probably not a peak.
 
 Example runs:
 
@@ -1028,21 +1042,22 @@ Each run saves its graph as a PNG in the folder you run it from, and opens it in
 - **L10** `X` is the features, `y` the species numbers.
 - **L11** Splits off 20% as the test set. `random_state=0` makes the split the same every run.
 - **L13** Asks for `k`. `int(...)` turns the typed text into a whole number.
-- **L15** `y_pred` collects one prediction per test flower.
-- **L16** Goes through the test flowers one at a time.
-- **L17** `X_train - x` subtracts the test flower from every training flower at once. `np.linalg.norm(..., axis=1)` turns each row into a distance.
-- **L18** `np.argsort(distances)` lists the training flowers from nearest to farthest. `[:k]` keeps the first `k`.
-- **L19** `y_train[nearest]` is the species of those neighbours. `Counter(...).most_common(1)[0][0]` picks the species that appears most often.
-- **L20** Turns the list into a NumPy array, so it can be compared with `y_test`.
-- **L22** `y_pred == y_test` is True where the prediction is right. Its mean is the accuracy.
-- **L23** Prints a heading.
-- **L24** `confusion_matrix(y_test, y_pred)` counts every (actual, predicted) pair and prints the table. Rows are the actual class and columns the predicted class, in order setosa, versicolor, virginica.
-- **L25** Prints a heading.
-- **L26** `classification_report(...)` prints precision, recall, F1-score and support for each class, then the overall accuracy and the averages. `target_names` shows names instead of numbers.
-- **L28** `ConfusionMatrixDisplay.from_predictions(...)` builds the confusion matrix from the real and predicted labels and draws it as a grid. Brighter cells hold bigger numbers. `display_labels` puts species names on the axes.
-- **L29** `plt.title(...)` sets the title above the picture.
-- **L30** `plt.savefig('knn.png')` saves the picture as a PNG file in the folder you run the program from.
-- **L31** `plt.show()` opens the picture in a window. The program ends when you close it.
+- **L14-16** `k` must be at least 1 and at most the number of training flowers (120). `k = 0` would leave no neighbours to vote, and a negative `k` would make `[:k]` cut from the end and silently use almost every flower. On bad input it prints an error and `exit()` stops the program.
+- **L18** `y_pred` collects one prediction per test flower.
+- **L19** Goes through the test flowers one at a time.
+- **L20** `X_train - x` subtracts the test flower from every training flower at once. `np.linalg.norm(..., axis=1)` turns each row into a distance.
+- **L21** `np.argsort(distances)` lists the training flowers from nearest to farthest. `[:k]` keeps the first `k`.
+- **L22** `y_train[nearest]` is the species of those neighbours. `Counter(...).most_common(1)[0][0]` picks the species that appears most often.
+- **L23** Turns the list into a NumPy array, so it can be compared with `y_test`.
+- **L25** `y_pred == y_test` is True where the prediction is right. Its mean is the accuracy.
+- **L26** Prints a heading.
+- **L27** `confusion_matrix(y_test, y_pred)` counts every (actual, predicted) pair and prints the table. Rows are the actual class and columns the predicted class, in order setosa, versicolor, virginica.
+- **L28** Prints a heading.
+- **L29** `classification_report(...)` prints precision, recall, F1-score and support for each class, then the overall accuracy and the averages. `target_names` shows names instead of numbers.
+- **L31** `ConfusionMatrixDisplay.from_predictions(...)` builds the confusion matrix from the real and predicted labels and draws it as a grid. Brighter cells hold bigger numbers. `display_labels` puts species names on the axes.
+- **L32** `plt.title(...)` sets the title above the picture.
+- **L33** `plt.savefig('knn.png')` saves the picture as a PNG file in the folder you run the program from.
+- **L34** `plt.show()` opens the picture in a window. The program ends when you close it.
 
 ## [evaluation/naive_bayes.py](evaluation/naive_bayes.py)
 
@@ -1095,24 +1110,25 @@ Each run saves its graph as a PNG in the folder you run it from, and opens it in
 - **L15** Rescales the test set with the **same** training values.
 - **L17** Asks for the learning rate. `float(...)` allows decimals like `0.1`.
 - **L18** Asks for the number of iterations. `int(...)` turns it into a whole number.
-- **L20** Starts with one zero weight per feature.
-- **L21** The bias starts at 0.
-- **L22** Repeats the training step.
-- **L23** The sigmoid gives the probability of virginica for every training flower.
-- **L24** Weight update: step against the gradient `X_train.T @ (p - y_train) / len(y_train)`, scaled by `lr`.
-- **L25** Bias update: step against the average error.
-- **L27** The probability of virginica for every test flower.
-- **L28** Probability 0.5 or more means virginica (`1`), otherwise versicolor (`0`).
-- **L30** Prints the learned weights and bias.
-- **L31** Prints the accuracy.
-- **L32** Prints a heading.
-- **L33** `confusion_matrix(y_test, y_pred)` counts every (actual, predicted) pair and prints the table. Rows are the actual class and columns the predicted class, in order versicolor, virginica.
-- **L34** Prints a heading.
-- **L35** `classification_report(...)` prints precision, recall, F1-score and support for each class, then the overall accuracy and the averages. `target_names` shows names instead of numbers.
-- **L37** `ConfusionMatrixDisplay.from_predictions(...)` builds the confusion matrix from the real and predicted labels and draws it as a grid. Brighter cells hold bigger numbers. `display_labels` puts species names on the axes.
-- **L38** `plt.title(...)` sets the title above the picture.
-- **L39** `plt.savefig('logistic_regression.png')` saves the picture as a PNG file in the folder you run the program from.
-- **L40** `plt.show()` opens the picture in a window. The program ends when you close it.
+- **L19-21** A learning rate of 0 or below would not learn (a negative one walks the wrong way and gets almost every flower wrong), and 0 iterations means no training at all. On bad input it prints an error and `exit()` stops the program.
+- **L23** Starts with one zero weight per feature.
+- **L24** The bias starts at 0.
+- **L25** Repeats the training step.
+- **L26** The sigmoid gives the probability of virginica for every training flower.
+- **L27** Weight update: step against the gradient `X_train.T @ (p - y_train) / len(y_train)`, scaled by `lr`.
+- **L28** Bias update: step against the average error.
+- **L30** The probability of virginica for every test flower.
+- **L31** Probability 0.5 or more means virginica (`1`), otherwise versicolor (`0`).
+- **L33** Prints the learned weights and bias.
+- **L34** Prints the accuracy.
+- **L35** Prints a heading.
+- **L36** `confusion_matrix(y_test, y_pred)` counts every (actual, predicted) pair and prints the table. Rows are the actual class and columns the predicted class, in order versicolor, virginica.
+- **L37** Prints a heading.
+- **L38** `classification_report(...)` prints precision, recall, F1-score and support for each class, then the overall accuracy and the averages. `target_names` shows names instead of numbers.
+- **L40** `ConfusionMatrixDisplay.from_predictions(...)` builds the confusion matrix from the real and predicted labels and draws it as a grid. Brighter cells hold bigger numbers. `display_labels` puts species names on the axes.
+- **L41** `plt.title(...)` sets the title above the picture.
+- **L42** `plt.savefig('logistic_regression.png')` saves the picture as a PNG file in the folder you run the program from.
+- **L43** `plt.show()` opens the picture in a window. The program ends when you close it.
 
 ## [evaluation/kmeans.py](evaluation/kmeans.py)
 
@@ -1123,24 +1139,25 @@ Each run saves its graph as a PNG in the folder you run it from, and opens it in
 - **L6** Loads Iris.
 - **L7** `X` is the features. The species `y` are only used at the end to check the clusters.
 - **L9** Asks for the number of clusters `k`.
-- **L11** A random generator. Seed `0` makes the result the same every run.
-- **L12** Picks `k` different random flowers as the starting centroids.
-- **L13** Repeats the two k-means steps 100 times.
-- **L14** The distance from every flower to every centroid: one row per flower, one column per centroid.
-- **L15** **Assign step:** every flower joins its nearest centroid.
-- **L16** **Update step:** every centroid moves to the mean of its flowers.
-- **L18** Prints a heading.
-- **L19** Prints the centroids: one row per cluster, one column per feature.
-- **L20** Prints a heading.
-- **L21** K-means has no labels, so there is no real confusion matrix. Instead, `confusion_matrix(y, labels)` counts how many flowers of each species landed in each cluster. It always makes a square table, so `[:3, :k]` keeps the 3 species rows and the `k` cluster columns. A good clustering puts each species mostly in one cluster.
-- **L23** Goes through the clusters.
-- **L24** Plots that cluster's flowers by petal length (column 2) and petal width (column 3), in its own colour.
-- **L25** Marks the centroids with big black crosses.
-- **L26** Title.
-- **L27-28** Axis labels.
-- **L29** Legend: which colour is which cluster.
-- **L30** Saves `kmeans.png` in the folder you run the program from.
-- **L31** Opens the window. The program ends when you close it.
+- **L10-12** `k` must be between 1 and 10. `k = 0` or more clusters than flowers crashes, large `k` can leave a cluster empty (its mean becomes `nan`), and matplotlib has only 10 default colours, so more clusters would share colours in the plot. On bad input it prints an error and `exit()` stops the program.
+- **L14** A random generator. Seed `0` makes the result the same every run.
+- **L15** Picks `k` different random flowers as the starting centroids.
+- **L16** Repeats the two k-means steps 100 times.
+- **L17** The distance from every flower to every centroid: one row per flower, one column per centroid.
+- **L18** **Assign step:** every flower joins its nearest centroid.
+- **L19** **Update step:** every centroid moves to the mean of its flowers.
+- **L21** Prints a heading.
+- **L22** Prints the centroids: one row per cluster, one column per feature.
+- **L23** Prints a heading.
+- **L24** K-means has no labels, so there is no real confusion matrix. Instead, `confusion_matrix(y, labels)` counts how many flowers of each species landed in each cluster. It always makes a square table, so `[:3, :k]` keeps the 3 species rows and the `k` cluster columns. A good clustering puts each species mostly in one cluster.
+- **L26** Goes through the clusters.
+- **L27** Plots that cluster's flowers by petal length (column 2) and petal width (column 3), in its own colour.
+- **L28** Marks the centroids with big black crosses.
+- **L29** Title.
+- **L30-31** Axis labels.
+- **L32** Legend: which colour is which cluster.
+- **L33** Saves `kmeans.png` in the folder you run the program from.
+- **L34** Opens the window. The program ends when you close it.
 
 ---
 

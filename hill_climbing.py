@@ -13,6 +13,9 @@ def hill_climb(f, x, step, iters):
 expr = input('Enter f(x), e.g. -(x-3)**2 + 5 or sin(x) + x/5: ')
 start = float(input('Start x: '))
 step = float(input('Step size: '))
+if step <= 0:
+    print('Invalid input: step size must be greater than 0.')
+    exit()
 iters = 1000
 
 f = lambda x: eval(expr.replace('^', '**'))

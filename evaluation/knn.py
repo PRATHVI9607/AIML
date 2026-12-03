@@ -11,6 +11,9 @@ X, y = iris.data, iris.target
 X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=0)
 
 k = int(input('Enter k: '))
+if k < 1 or k > len(X_train):
+    print(f'Invalid input: k must be between 1 and {len(X_train)}.')
+    exit()
 
 y_pred = []
 for x in X_test:

@@ -21,7 +21,9 @@ def alpha_beta(values, branching, alpha, beta, maximizing):
 branching = [int(v) for v in input('Branching factor at each level, top to bottom (e.g. 3 2): ').split()]
 leaves = [int(v) for v in input('Leaf values, left to right: ').split()]
 
-if any(b < 1 for b in branching) or len(leaves) != math.prod(branching):
-    print(f'Invalid input: branching factors must be at least 1, and you need exactly {math.prod(branching)} leaves.')
+if any(b < 1 for b in branching):
+    print('Invalid input: every branching factor must be at least 1.')
+elif len(leaves) != math.prod(branching):
+    print(f'Invalid input: you need exactly {math.prod(branching)} leaves.')
 else:
     print('Best value:', alpha_beta(leaves, branching, -math.inf, math.inf, True))

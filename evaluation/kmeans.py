@@ -7,6 +7,9 @@ iris = load_iris()
 X, y = iris.data, iris.target
 
 k = int(input('Enter number of clusters k: '))
+if k < 1 or k > 10:
+    print('Invalid input: k must be between 1 and 10.')
+    exit()
 
 rng = np.random.default_rng(0)
 centroids = X[rng.choice(len(X), k, replace=False)]
