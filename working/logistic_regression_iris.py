@@ -1,30 +1,28 @@
 import numpy as np
+from sklearn.datasets import load_iris
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler
 
-from iris import load_iris, split
+iris = load_iris()
+X = iris.data[iris.target != 0]
+y = iris.target[iris.target != 0] - 1
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=0)
 
+scaler = StandardScaler()
+X_train = scaler.fit_transform(X_train)
+X_test = scaler.transform(X_test)
 
-def train(X, y, lr=0.1, iters=1000):
-    w, b = np.zeros(X.shape[1]), 0.0
-    for _ in range(iters):
-        p = 1 / (1 + np.exp(-(X @ w + b)))
-        w -= lr * X.T @ (p - y) / len(y)
-        b -= lr * np.mean(p - y)
-    return w, b
+lr = 0.1
+iterations = 1000
+w = np.zeros(X_train.shape[1])
+b = 0
+for _ in range(iterations):
+    p = 1 / (1 + np.exp(-(X_train @ w + b)))
+    w -= lr * X_train.T @ (p - y_train) / len(y_train)
+    b -= lr * np.mean(p - y_train)
 
+p = 1 / (1 + np.exp(-(X_test @ w + b)))
+y_pred = (p >= 0.5).astype(int)
 
-def predict(X, w, b):
-    return (1 / (1 + np.exp(-(X @ w + b))) >= 0.5).astype(int)
-
-
-X, y = load_iris()
-keep = y != 'Iris-setosa'
-X, y = X[keep], (y[keep] == 'Iris-virginica').astype(int)
-X_train, y_train, X_test, y_test = split(X, y)
-
-mean, std = X_train.mean(axis=0), X_train.std(axis=0)
-X_train, X_test = (X_train - mean) / std, (X_test - mean) / std
-
-w, b = train(X_train, y_train)
-print('Weights:', w.round(2), 'Bias:', round(b, 2))
-print(f'Train accuracy: {np.mean(predict(X_train, w, b) == y_train):.2%}')
-print(f'Test accuracy:  {np.mean(predict(X_test, w, b) == y_test):.2%}')
+print('Weights:', w, 'Bias:', b)
+print('Accuracy:', np.mean(y_pred == y_test))

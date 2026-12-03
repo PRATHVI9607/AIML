@@ -1,20 +1,20 @@
-import numpy as np
 from collections import Counter
 
-from iris import load_iris, split
+import numpy as np
+from sklearn.datasets import load_iris
+from sklearn.model_selection import train_test_split
 
+iris = load_iris()
+X, y = iris.data, iris.target
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=0)
 
-def knn_predict(X_train, y_train, X_test, k=3):
-    preds = []
-    for x in X_test:
-        nearest = np.argsort(np.linalg.norm(X_train - x, axis=1))[:k]
-        preds.append(Counter(y_train[nearest]).most_common(1)[0][0])
-    return np.array(preds)
+k = 3
+y_pred = []
+for x in X_test:
+    distances = np.linalg.norm(X_train - x, axis=1)
+    nearest = np.argsort(distances)[:k]
+    y_pred.append(Counter(y_train[nearest]).most_common(1)[0][0])
+y_pred = np.array(y_pred)
 
-
-X, y = load_iris()
-X_train, y_train, X_test, y_test = split(X, y)
-
-for k in (1, 3, 5, 7):
-    acc = np.mean(knn_predict(X_train, y_train, X_test, k) == y_test)
-    print(f'k={k}: test accuracy {acc:.2%}')
+print('Accuracy:', np.mean(y_pred == y_test))
+print('Predictions:', iris.target_names[y_pred])

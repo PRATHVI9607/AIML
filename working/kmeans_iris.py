@@ -1,32 +1,17 @@
 import numpy as np
+from sklearn.datasets import load_iris
 
-from iris import FEATURES, load_iris
+iris = load_iris()
+X, y = iris.data, iris.target
 
+k = 3
+rng = np.random.default_rng(0)
+centroids = X[rng.choice(len(X), k, replace=False)]
+for _ in range(100):
+    distances = np.linalg.norm(X[:, None] - centroids, axis=2)
+    labels = np.argmin(distances, axis=1)
+    centroids = np.array([X[labels == i].mean(axis=0) for i in range(k)])
 
-def kmeans(X, k, iters=100, seed=0):
-    rng = np.random.default_rng(seed)
-    centroids = X[[rng.integers(len(X))]]
-    for _ in range(k - 1):
-        d = np.linalg.norm(X[:, None] - centroids, axis=2).min(axis=1) ** 2
-        centroids = np.vstack([centroids, X[rng.choice(len(X), p=d / d.sum())]])
-    for _ in range(iters):
-        labels = np.linalg.norm(X[:, None] - centroids, axis=2).argmin(axis=1)
-        new = np.array([X[labels == i].mean(axis=0) if np.any(labels == i) else centroids[i] for i in range(k)])
-        if np.allclose(new, centroids):
-            break
-        centroids = new
-    return centroids, labels
-
-
-def inertia(X, centroids, labels):
-    return np.sum((X - centroids[labels]) ** 2)
-
-
-X, y = load_iris()
-centroids, labels = min((kmeans(X, k=3, seed=s) for s in range(10)), key=lambda r: inertia(X, *r))
-
-print('Centroids (' + ', '.join(FEATURES) + '):\n', centroids.round(2))
-print('\nHow many of each species landed in each cluster:')
-for i in range(3):
-    species, counts = np.unique(y[labels == i], return_counts=True)
-    print(f'cluster {i}:', dict(zip(species.tolist(), counts.tolist())))
+print('Centroids:')
+print(centroids)
+print('Cluster of each flower:', labels)

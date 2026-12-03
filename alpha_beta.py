@@ -12,10 +12,7 @@ def alpha_beta(node, depth, alpha, beta, maximizing):
         else:
             best, beta = min(best, score), min(beta, score)
         if beta <= alpha and child == node * 2:
-            cut = node * 2 + 1 
-            first = cut * 2 ** (depth - 1) - len(leaves)
-            print(f'At node {node}: alpha={alpha} >= beta={beta}, pruned branch {node}->{cut} '
-                  f'(leaves {leaves[first:first + 2 ** (depth - 1)]})')
+            print(f'Pruned at node {node}: alpha={alpha} >= beta={beta}')
             break
     return best
 

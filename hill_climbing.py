@@ -1,4 +1,4 @@
-import math
+from math import *
 
 
 def hill_climb(f, x, step, iters):
@@ -10,20 +10,15 @@ def hill_climb(f, x, step, iters):
     return x, f(x), iters
 
 
-def make_function(expr):
-    code = compile(expr.replace('^', '**'), '<f(x)>', 'eval')
-    names = {k: v for k, v in vars(math).items() if not k.startswith('_')}
-    return lambda x: eval(code, {'__builtins__': {}}, {**names, 'x': x})
-
-
-print('Hill climbing: finds a maximum of f(x).')
-expr = input('f(x) = ')
+expr = input('Enter f(x), e.g. -(x-3)**2 + 5 or sin(x) + x/5: ')
 start = float(input('Start x: '))
 step = float(input('Step size: '))
 iters = 1000
 
+f = lambda x: eval(expr.replace('^', '**'))
+
 try:
-    x, fx, steps = hill_climb(make_function(expr), start, step, iters)
+    x, fx, steps = hill_climb(f, start, step, iters)
 except Exception as e:
     print(f'Could not evaluate f(x) = {expr}: {e}')
 else:
