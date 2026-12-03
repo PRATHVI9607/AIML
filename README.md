@@ -150,34 +150,34 @@ The board `b` is a list of 9 strings. Each cell holds `' '` (empty), `'X'` or `'
 
 **`show(b)`: print the board**
 
-- **L25** `for r in (0, 3, 6):` the starting index of each row.
-- **L26** For the 3 cells of the row (`range(r, r + 3)`), show the symbol, or the cell's number if it is empty, so you know what to type. `' | '.join(...)` puts separators between them.
-- **L27** `print()` adds a blank line after the board.
+- **L25** `c` is a copy of the board where every empty cell shows its number instead of a space, so you know what to type. For each cell `i` from 0 to 8: keep the symbol `b[i]` if the cell is taken, otherwise use `str(i)`.
+- **L26-28** Prints the 3 rows. In an f-string, `{c[0]}` is replaced by the value of `c[0]`, so the first line prints cells 0, 1 and 2 with `|` between them.
+- **L29** `print()` adds a blank line after the board.
 
 **`game_over(b)`: has the game ended?**
 
-- **L30** Builds the end message in one expression.
+- **L32** Builds the end message in one expression.
   - `{'X': 'Computer wins!', 'O': 'You win!'}.get(winner(b))` looks up the winner. `.get` returns `None` if there is no winner.
   - `or (' ' not in b and 'Draw!')` runs only when the first part is `None`. If the board is full, `and` gives `'Draw!'`. Otherwise it gives `False`.
   - So `msg` is a message string, or a falsy value if the game continues.
-- **L31-32** Print the message if there is one.
-- **L33** `return bool(msg)` returns `True` if the game is over.
+- **L33-34** Print the message if there is one.
+- **L35** `return bool(msg)` returns `True` if the game is over.
 
 **Main game loop**
 
-- **L35** `b = [' '] * 9` creates an empty board.
-- **L36-37** Prints the title and the empty, numbered board.
-- **L38** `while True:` repeats until a `break`.
-- **L39** `move = input(...).strip()` reads your move and removes stray spaces.
-- **L40** The list `[str(i) for i in range(9) if b[i] == ' ']` contains the numbers of the empty cells, as strings. If your input isn't one of them (a taken cell, a letter, `9`, ...)...
-- **L41-42** ...print an error and `continue` back to the top of the loop to ask again.
-- **L43** `b[int(move)] = 'O'` places your O.
-- **L44** Shows the board.
-- **L45-46** Stops if your move ended the game.
-- **L47** `cell = minimax(b, 0, True)[1]` searches from the current board, at depth 0, with X to move, and takes the best move (`[1]`).
-- **L48** `b[cell] = 'X'` plays the computer's move.
-- **L49-50** Announces and shows it.
-- **L51-52** Stops if the computer's move ended the game.
+- **L37** `b = [' '] * 9` creates an empty board.
+- **L38-39** Prints the title and the empty, numbered board.
+- **L40** `while True:` repeats until a `break`.
+- **L41** `move = input(...).strip()` reads your move and removes stray spaces.
+- **L42** The list `[str(i) for i in range(9) if b[i] == ' ']` contains the numbers of the empty cells, as strings. If your input isn't one of them (a taken cell, a letter, `9`, ...)...
+- **L43-44** ...print an error and `continue` back to the top of the loop to ask again.
+- **L45** `b[int(move)] = 'O'` places your O.
+- **L46** Shows the board.
+- **L47-48** Stops if your move ended the game.
+- **L49** `cell = minimax(b, 0, True)[1]` searches from the current board, at depth 0, with X to move, and takes the best move (`[1]`).
+- **L50** `b[cell] = 'X'` plays the computer's move.
+- **L51-52** Announces and shows it.
+- **L53-54** Stops if the computer's move ended the game.
 
 Sample session:
 

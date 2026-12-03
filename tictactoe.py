@@ -22,8 +22,10 @@ def minimax(b, depth, computer):
     return best
 
 def show(b):
-    for r in (0, 3, 6):
-        print(' | '.join(b[i] if b[i] != ' ' else str(i) for i in range(r, r + 3)))
+    c = [b[i] if b[i] != ' ' else str(i) for i in range(9)]
+    print(f'{c[0]} | {c[1]} | {c[2]}')
+    print(f'{c[3]} | {c[4]} | {c[5]}')
+    print(f'{c[6]} | {c[7]} | {c[8]}')
     print()
 
 def game_over(b):
