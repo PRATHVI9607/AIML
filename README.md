@@ -19,11 +19,13 @@ Classic Artificial Intelligence and Machine Learning algorithms written from scr
 | 7 | [naive_bayes.py](naive_bayes.py) | Gaussian Naive Bayes classifier | Supervised / probabilistic |
 | 8 | [eight_puzzle.py](eight_puzzle.py) | 8-puzzle solver using A* search | Informed (heuristic) search |
 | 9 | [working/](working/) | Programs 4-7 run on the real **Iris** dataset | Real-data versions |
+| 10 | [evaluation/](evaluation/) | Programs 4-7 on Iris with confusion matrices, precision/recall/F1, ROC curve and graphs | Model evaluation |
 
 ## Requirements and how to run
 
 - Python 3.8 or newer (tested on Python 3.14)
-- NumPy (`pip install numpy`). Only programs 4-7 and 9 need it. Programs 1-3 and 8 use only the standard library.
+- NumPy (`pip install numpy`). Only programs 4-7, 9 and 10 need it. Programs 1-3 and 8 use only the standard library.
+- Matplotlib (`pip install matplotlib`). Only program 10 needs it, for the graphs.
 
 ```bash
 python3 tictactoe.py          # interactive game, type a cell number 0-8
@@ -40,6 +42,12 @@ python3 knn_iris.py
 python3 kmeans_iris.py
 python3 logistic_regression_iris.py
 python3 naive_bayes_iris.py
+
+cd ../evaluation
+python3 knn.py                # asks for test size and k
+python3 naive_bayes.py        # asks for test size
+python3 logistic_regression.py  # asks for test size, learning rate, iterations
+python3 kmeans.py             # asks for k
 ```
 
 ---
@@ -1025,6 +1033,344 @@ cluster 2: {'Iris-setosa': 50}
 - **L27** Trains.
 - **L28** Prints the weights. Petal length (2.86) and petal width (3.66) get the largest weights, so they are the features that best separate the two species. Sepal size matters much less.
 - **L29-30** Train and test accuracy. Test accuracy (85%) is lower than train accuracy (98.75%). That gap is normal: the model is scored on flowers it has never seen.
+
+---
+
+# 10. Evaluation with confusion matrices and graphs — [evaluation/](evaluation/)
+
+The [working/](working/) programs print a single accuracy number. That number hides a lot: *which* classes get confused, and *how* the model reaches its answer. The [evaluation/](evaluation/) folder runs the same four algorithms on Iris and adds:
+
+- a **confusion matrix**, printed and drawn as a heatmap;
+- **precision, recall, F1-score and support** for every class;
+- **graphs** for every algorithm, saved as a PNG and shown in a window.
+
+Every program asks for its settings when it runs. There are no default values: you type every input. A wrong input (text instead of a number, or a number out of range) prints `Invalid input, try again.` and asks again.
+
+| Program | You type | Graphs |
+|---|---|---|
+| `knn.py` | test size %, k | confusion matrix, test predictions, accuracy for k = 1 to 30 |
+| `naive_bayes.py` | test size % | confusion matrix, test predictions, learned bell curves |
+| `logistic_regression.py` | test size %, learning rate, iterations | confusion matrix, training loss, ROC curve |
+| `kmeans.py` | k | species vs clusters, clusters with centroids, elbow method |
+
+## The evaluation ideas from scratch
+
+### Stratified train/test split
+
+The model is trained on one part of the data (the **training set**) and scored on a part it has never seen (the **test set**). Scoring on training data would reward memorizing.
+
+The split here is **stratified**: the test percentage is taken from **each species separately**. With 20%, that is 10 setosa, 10 versicolor and 10 virginica. Every class is always present in the test set in the same proportion as in the full data. A plain random split could, by bad luck, leave a class out of the test set completely.
+
+The shuffle uses a fixed random seed (0), so the same inputs always give the same split and the same results.
+
+### Confusion matrix
+
+A table that counts every combination of **actual** class (rows) and **predicted** class (columns):
+
+```
+                  predicted
+              setosa  versicolor  virginica
+actual setosa     10           0          0
+   versicolor      0           9          1     <- 1 versicolor was called virginica
+    virginica      0           1          9     <- 1 virginica was called versicolor
+```
+
+- The **diagonal** (top-left to bottom-right) holds the correct predictions.
+- Every number **off** the diagonal is a mistake, and its position says exactly which class was mistaken for which.
+
+Here, setosa is never confused with anything, and all mistakes are between versicolor and virginica. A single accuracy number (93%) can't tell you that.
+
+### Precision, recall, F1-score, support
+
+For one class, say *virginica*, each test flower falls into one of four groups:
+
+| | predicted virginica | predicted something else |
+|---|---|---|
+| **actually virginica** | true positive (TP) | false negative (FN) |
+| **actually something else** | false positive (FP) | true negative (TN) |
+
+- **Precision** $= \dfrac{TP}{TP + FP}$: of the flowers the model *called* virginica, the fraction that really are. In the confusion matrix, that is the diagonal cell divided by its **column** total.
+- **Recall** $= \dfrac{TP}{TP + FN}$: of the flowers that really *are* virginica, the fraction the model found. That is the diagonal cell divided by its **row** total.
+- **F1-score** $= \dfrac{2 \cdot \text{precision} \cdot \text{recall}}{\text{precision} + \text{recall}}$: one number that is high only if **both** are high (their harmonic mean).
+- **Support**: how many test flowers actually belong to the class, i.e. the row total.
+- **Accuracy** $= \dfrac{\text{diagonal sum}}{\text{total}}$: the fraction of all test flowers that were predicted correctly.
+
+Precision and recall pull in different directions. A model that calls *every* flower virginica has perfect recall for virginica but poor precision. A model that calls only the single most obvious flower virginica has perfect precision but poor recall.
+
+### ROC curve and AUC (logistic regression only)
+
+Logistic regression outputs a **probability** $p$, and a flower is called virginica when $p \ge 0.5$. But 0.5 is just one choice of threshold. The **ROC curve** shows what happens at **every** threshold:
+
+- **True positive rate** (TPR, the same as recall): the fraction of real virginica that are called virginica.
+- **False positive rate** (FPR): the fraction of real versicolor wrongly called virginica.
+
+Lower the threshold and both rates go up: more flowers get called virginica, right or wrong. The curve traces TPR against FPR as the threshold moves from 1 down to 0.
+
+- A **perfect** model goes straight up to TPR = 1 while FPR is still 0: every virginica scores higher than every versicolor.
+- **Random guessing** is the diagonal line.
+
+**AUC** (area under the curve) sums the curve up in one number: 1.0 is perfect and 0.5 is random. AUC equals the probability that a randomly picked virginica gets a higher $p$ than a randomly picked versicolor.
+
+**How the program draws it:** sort the test flowers from highest $p$ to lowest. Moving down the list is the same as lowering the threshold one flower at a time. Each real virginica passed moves the curve **up**, and each real versicolor passed moves it **right**.
+
+### Training loss curve (logistic regression only)
+
+The log loss (see program 6) is recorded at every gradient-descent step. The curve should fall quickly and then flatten out.
+
+- Falling steadily means the model is learning.
+- Still falling steeply at the end means more iterations would help.
+- Flat almost from the start means the learning rate is too small or training has already converged.
+
+### Learned bell curves (naive Bayes only)
+
+Gaussian naive Bayes learns one bell curve per class for each feature (see program 7). The graph plots the three curves for **petal length**. Where one class's curve is highest, that class is most likely for that petal length. Where the versicolor and virginica curves overlap (around 5 cm), the model is unsure, and that is exactly where its mistakes happen.
+
+### Accuracy vs k (kNN only)
+
+The program also runs kNN for every k from 1 to 30 and plots the test accuracy, with your k marked by a red dashed line. This shows how sensitive the result is to the choice of k.
+
+### Elbow method (k-means only)
+
+K-means always lowers the inertia (total squared distance to centroids) when k goes up: with k = 150, every point is its own centroid and the inertia is 0. So the lowest inertia isn't the goal. The graph plots the inertia for k = 1 to 10. The **elbow**, where the curve stops dropping steeply and starts to flatten, is a good choice of k. For Iris the elbow is around k = 3, which matches the 3 real species.
+
+### Species vs clusters (k-means only)
+
+K-means never sees the labels, so it can't have a confusion matrix in the usual sense: "cluster 0" isn't a species name. Instead, the table counts how many flowers of each species landed in each cluster. A good clustering puts each species mostly into one cluster.
+
+## Example run (kNN)
+
+```
+Test set size in percent (10-50): 20
+Number of neighbours k (1-120): 7
+
+Confusion matrix (rows = actual, columns = predicted):
+                  setosa  versicolor   virginica
+      setosa          10           0           0
+  versicolor           0           9           1
+   virginica           0           1           9
+
+       class   precision      recall    f1-score     support
+      setosa        1.00        1.00        1.00          10
+  versicolor        0.90        0.90        0.90          10
+   virginica        0.90        0.90        0.90          10
+
+Accuracy: 93.33% (28 of 30 correct)
+Graphs saved to .../evaluation/knn.png
+```
+
+## Graphs from sample runs
+
+kNN (test 20%, k = 7):
+
+![kNN graphs](evaluation/knn.png)
+
+Naive Bayes (test 20%), accuracy 86.67%:
+
+![Naive Bayes graphs](evaluation/naive_bayes.png)
+
+Logistic regression (test 20%, learning rate 0.1, 1000 iterations), accuracy 95%, AUC 1.000:
+
+![Logistic regression graphs](evaluation/logistic_regression.png)
+
+K-means (k = 3):
+
+![K-means graphs](evaluation/kmeans.png)
+
+Every run overwrites the PNG of that program with graphs for your inputs.
+
+## [evaluation/helpers.py](evaluation/helpers.py): shared code
+
+**Setup**
+
+- **L1** `import csv`: Python's built-in CSV reader.
+- **L2** `from pathlib import Path`: file path handling.
+- **L4** `import numpy as np`.
+- **L6** `FOLDER = Path(__file__).parent` is the folder this file is in. The data is read from there and the graphs are saved there, whatever folder you run the program from.
+
+**`ask(prompt, cast, valid)`: safe input**
+
+- **L9** Takes the question to show, a function that converts the typed text (`int` or `float`), and a function that says whether the value is allowed.
+- **L10** `while True:` keeps asking until a good value arrives.
+- **L12** `cast(input(prompt))` reads the text and converts it. `int('abc')` raises a `ValueError`.
+- **L13-14** If the value passes the `valid` check, return it.
+- **L15-16** A text that can't be converted lands here. `pass` does nothing, so the program moves on to L17 instead of crashing.
+- **L17** Reached for any bad input, whether unconvertible or out of range. The loop then asks again.
+
+Each program passes its own rule as a `lambda`, a one-line unnamed function. For example, `lambda v: 10 <= v <= 50` accepts only 10 to 50.
+
+**`load_iris()`: read the data**
+
+- **L20** Reads the dataset.
+- **L21** Opens `iris.csv` from this folder. `with` closes the file automatically afterwards.
+- **L22** Reads every row as a list of strings. `if r` skips the empty last line.
+- **L23** Returns two arrays:
+  - `X`: the first 4 values of each row, converted to numbers, shape `(150, 4)`.
+  - `y`: the species names, with the `Iris-` prefix removed, so `Iris-setosa` becomes `setosa`. Shorter names fit the tables and graphs.
+
+**`split(X, y, test_pct)`: stratified split**
+
+- **L26** Takes the data and the test size in percent.
+- **L27** A random generator with a fixed seed, so the split is the same every run.
+- **L28** `test` will collect the row numbers of the test flowers.
+- **L29** Goes through each class separately. This is what makes the split stratified.
+- **L30** `np.flatnonzero(y == c)` gives the row numbers of class `c`. `rng.permutation` shuffles them.
+- **L31** Takes the first `test_pct`% of the shuffled rows. `len(idx) * test_pct // 100` is the count, rounded down: 50 × 20 // 100 = 10.
+- **L32** `np.setdiff1d` returns every row number that is **not** in the test list. Those rows are the training set.
+- **L33** Returns training features, training labels, test features, test labels.
+
+**`confusion_matrix(y_true, y_pred, classes)`**
+
+- **L36** Takes the real labels, the predicted labels and the list of classes.
+- **L37** A nested list comprehension. For each actual class `a` (a row) and each predicted class `b` (a column), count the flowers that are really `a` **and** were predicted `b`. `&` combines the two True/False arrays element by element, and `np.sum` counts the `True` values.
+
+**`print_matrix(m, rows, cols)`: print a table**
+
+- **L40** Prints any table with row and column names.
+- **L41** The header: 12 spaces (above the row names), then each column name right-aligned in 12 characters (`:>12`).
+- **L42-43** Each row: its name, then its numbers, all right-aligned in 12 characters, so the columns line up.
+
+**`report(cm, classes)`: print the metrics**
+
+- **L46** Prints everything about a confusion matrix.
+- **L47-48** Prints the confusion matrix.
+- **L49** `np.diag(cm)` takes the diagonal: the correct predictions (true positives) of each class.
+- **L50** If a class is never predicted, its column sum is 0, and dividing by 0 gives `nan`. `np.errstate(...)` stops NumPy from printing a warning about that.
+- **L51** Precision: each diagonal value divided by its **column** sum (`axis=0`). `np.nan_to_num` turns `nan` into 0.
+- **L52** Recall: each diagonal value divided by its **row** sum (`axis=1`).
+- **L53** F1-score from precision and recall.
+- **L54** The table header. `:>12` right-aligns each title in 12 characters.
+- **L55-56** One line per class. `zip` walks through the class names and the four metrics together. `.2f` prints 2 decimals. Support is the row sum.
+- **L57** Accuracy: the diagonal sum divided by the total number of test flowers. `.2%` prints it as a percentage.
+
+**`draw_matrix(ax, m, rows, cols, title, xlabel, ylabel)`: heatmap**
+
+- **L60** Draws a table as a heatmap on `ax`, one panel of the figure.
+- **L61** `imshow` colours each cell by its value: darker blue means a bigger number.
+- **L62-64** Writes each number in its cell, centred. The text is white on dark cells (more than half of the largest value) and black on light cells, so it is always readable.
+- **L65-66** Puts the class names on the axes, and sets the axis titles and the panel title.
+
+**`draw_predictions(ax, X, y_true, y_pred, classes, title)`: scatter plot**
+
+- **L69** Plots the test flowers by **petal length** (column 2) and **petal width** (column 3). Those two features separate the species best, so the plot is easy to read.
+- **L70-71** One colour per **predicted** class.
+- **L72** `wrong` is `True` for flowers whose prediction differs from the real species.
+- **L73** Draws a red ring around each wrong flower. `facecolors='none'` makes the ring hollow, so the dot underneath stays visible.
+- **L74-75** Axis titles, panel title and legend.
+
+**`save(fig, name)`: save the figure**
+
+- **L79** `tight_layout` adjusts the spacing so titles and labels don't overlap.
+- **L80** Saves the figure as a PNG in this folder. `dpi=120` sets the resolution.
+- **L81** Prints where it was saved.
+
+## [evaluation/knn.py](evaluation/knn.py)
+
+- **L1** `Counter` counts the neighbours' votes.
+- **L3** `matplotlib.pyplot` draws the graphs.
+- **L4** `numpy` for the maths.
+- **L6** Imports the shared functions from `helpers.py`.
+- **L9-14** `knn_predict`: identical to program 4. For each test flower, find the `k` nearest training flowers and take the most common species among them.
+- **L17** Loads the 150 flowers.
+- **L18** `classes` is the sorted list of species: `setosa`, `versicolor`, `virginica`.
+- **L19** Asks for the test size, 10% to 50%.
+- **L20** Splits the data.
+- **L21** Asks for `k`. It can't be bigger than the number of training flowers, because there wouldn't be enough neighbours, so the allowed range is worked out from the split.
+- **L23** Predicts every test flower.
+- **L24** Builds the confusion matrix.
+- **L25** Prints the matrix and the metrics.
+- **L27-28** Runs kNN again for every `k` from 1 to 30 and records the accuracy of each. `predictions == y_test` gives True/False per flower, and its mean is the accuracy.
+- **L30** Creates a figure with 3 panels side by side. `figsize` is the size in inches.
+- **L31** Panel 1: the confusion matrix heatmap.
+- **L32** Panel 2: the test flowers, coloured by prediction, with mistakes ringed in red.
+- **L33** Panel 3: accuracy against k. `marker='o'` puts a dot on each point.
+- **L34** A red dashed vertical line at your `k`.
+- **L35-36** Axis titles, panel title and legend.
+- **L37** Saves `knn.png`.
+- **L38** Opens the graphs in a window. The program ends when you close it.
+
+## [evaluation/naive_bayes.py](evaluation/naive_bayes.py)
+
+- **L1-4** Imports.
+- **L7-8** `train`: identical to program 7. Stores each class's prior, feature means and feature variances.
+- **L11-14** `predict`: identical to program 7. Picks the class with the highest log score.
+- **L17-20** Load the data, list the classes, ask for the test size, split.
+- **L22** Trains on the training flowers.
+- **L23** Predicts the test flowers.
+- **L24-25** Builds and prints the confusion matrix and metrics.
+- **L27** Creates a figure with 3 panels.
+- **L28-29** Panels 1 and 2: the confusion matrix and the test predictions.
+- **L30** `np.linspace(0, 8, 300)` gives 300 evenly spaced petal lengths from 0 to 8 cm, enough for a smooth curve.
+- **L31** Goes through each class and its learned prior, means and variances. `model.items()` gives `(class, (prior, mean, var))` pairs.
+- **L32** Draws the class's Gaussian bell curve for petal length (feature 2), using the formula $\frac{1}{\sqrt{2\pi\sigma^2}} e^{-(x-\mu)^2 / 2\sigma^2}$ with the learned mean `mean[2]` and variance `var[2]`.
+- **L33-34** Axis titles, panel title and legend.
+- **L35-36** Saves `naive_bayes.png` and shows the window.
+
+## [evaluation/logistic_regression.py](evaluation/logistic_regression.py)
+
+- **L1-4** Imports.
+- **L7-8** `sigmoid(z)` squashes any number into a probability between 0 and 1. It is used in training and in prediction, so it is its own function.
+- **L11** `train` takes the features, 0/1 labels, learning rate and number of iterations.
+- **L12** Starts with zero weights, zero bias and an empty list of losses.
+- **L13** Repeats `iters` times.
+- **L14** Forward pass: the probability of class 1 for every training flower.
+- **L15** Computes the log loss and appends it to `losses`, for the loss graph. The tiny `1e-12` avoids `log(0)`, which would be minus infinity.
+- **L16-17** Gradient descent steps for the weights and the bias, exactly as in program 6.
+- **L18** Returns the weights, the bias and the loss history.
+- **L21** Loads the data.
+- **L22-23** Logistic regression separates two classes, so setosa is removed. That leaves 100 flowers: versicolor and virginica.
+- **L24** `classes` is `versicolor`, `virginica`.
+- **L25-27** Asks for the test size (10-50%), the learning rate (above 0, at most 1) and the number of iterations (1 to 100,000).
+- **L28** Splits the data.
+- **L30-31** Standardizes the features using the training set's mean and standard deviation, so every feature has the same scale.
+- **L33** Trains. The species names become numbers: `(y_train == 'virginica').astype(int)` gives 1 for virginica and 0 for versicolor.
+- **L34** The probability of virginica for every test flower.
+- **L35** `np.where(p >= 0.5, 'virginica', 'versicolor')` turns each probability back into a species name, so the shared confusion matrix and report work the same as for the other programs.
+- **L36-38** Builds the confusion matrix, prints the learned weights and bias, then prints the metrics.
+- **L40** The real test labels as 1 (virginica) or 0 (versicolor).
+- **L41** `np.argsort(-p)` orders the test flowers from highest probability to lowest. The minus sign makes the sort descending.
+- **L42** True positive rate after each flower: `np.cumsum` adds up the virginica passed so far, and dividing by the total number of virginica turns that into a rate. The curve starts at 0, which `np.concatenate([[0], ...])` adds at the front.
+- **L43** False positive rate the same way, counting versicolor (`1 - actual`) instead.
+- **L44** `np.trapezoid` measures the area under the curve by adding up thin trapezoids. That is the AUC.
+- **L45** Prints the AUC.
+- **L47** Creates a figure with 3 panels.
+- **L48** Panel 1: the confusion matrix.
+- **L49-50** Panel 2: the loss at every iteration.
+- **L51** Panel 3: the ROC curve, with the AUC in the legend.
+- **L52** The grey dashed diagonal: what random guessing would give.
+- **L53-54** Axis titles, panel title and legend.
+- **L55-56** Saves `logistic_regression.png` and shows the window.
+
+## [evaluation/kmeans.py](evaluation/kmeans.py)
+
+- **L1-4** Imports.
+- **L7** `kmeans(X, k, seed)`: the algorithm from program 5.
+- **L8-12** k-means++ initialization: the first centroid at random, then each next one with probability proportional to the squared distance from the nearest existing centroid.
+- **L13** Lloyd's loop. Unlike program 5, there is no iteration limit: k-means always converges, so it runs until the centroids stop moving.
+- **L14** Assign step: every flower goes to its nearest centroid.
+- **L15** Update step: every centroid moves to the mean of its flowers. A cluster with no flowers keeps its old centroid.
+- **L16-17** If the centroids didn't move, return them and the cluster of every flower.
+- **L18** Otherwise accept the new centroids and loop again.
+- **L21-22** `inertia`: the sum of squared distances from each flower to its own centroid. Lower means tighter clusters.
+- **L25-26** `best_kmeans`: runs k-means with 10 different seeds and keeps the result with the lowest inertia. This avoids being stuck in a poor result from one unlucky start.
+- **L29** Loads the data. The species `y` are **not** given to k-means. They are only used afterwards to check the clusters.
+- **L30** The list of species names.
+- **L31** Asks for `k`, the number of clusters (1 to 10).
+- **L33** Runs the clustering.
+- **L34** Names for the clusters: `cluster 0`, `cluster 1`, ...
+- **L35** The species-vs-clusters table. For each species `s` (row) and cluster `i` (column), count the flowers of species `s` that landed in cluster `i`.
+- **L36** Prints the centroids, rounded to 2 decimals.
+- **L37-38** Prints the table.
+- **L39** Prints the inertia.
+- **L41-42** Clusters the data for every k from 1 to 10 and records the inertia of each, for the elbow graph.
+- **L44** Creates a figure with 3 panels.
+- **L45** Panel 1: the species-vs-clusters table as a heatmap.
+- **L46-47** Panel 2: the flowers by petal length and width, one colour per cluster.
+- **L48** The centroids as big black crosses.
+- **L49-50** Axis titles, panel title and legend.
+- **L51** Panel 3: inertia against k.
+- **L52** A red dashed line at your k.
+- **L53-54** Axis titles, panel title and legend.
+- **L55-56** Saves `kmeans.png` and shows the window.
 
 ---
 
