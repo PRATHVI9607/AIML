@@ -150,34 +150,36 @@ The board `b` is a list of 9 strings. Each cell holds `' '` (empty), `'X'` or `'
 
 **`show(b)`: print the board**
 
-- **L25** `c` is a copy of the board where every empty cell shows its number instead of a space, so you know what to type. For each cell `i` from 0 to 8: keep the symbol `b[i]` if the cell is taken, otherwise use `str(i)`.
-- **L26-28** Prints the 3 rows. In an f-string, `{c[0]}` is replaced by the value of `c[0]`, so the first line prints cells 0, 1 and 2 with `|` between them.
-- **L29** `print()` adds a blank line after the board.
+- **L24** Defines the function. It takes the board.
+- **L25** `for r in (0, 3, 6):` the starting index of each row.
+- **L26** For the 3 cells of the row (`range(r, r + 3)`), show the symbol, or the cell's number if it is empty, so you know what to type. `' | '.join(...)` puts separators between them.
+- **L27** `print()` adds a blank line after the board.
 
 **`game_over(b)`: has the game ended?**
 
-- **L32** Builds the end message in one expression.
+- **L29** Defines the function. It takes the board.
+- **L30** Builds the end message in one expression.
   - `{'X': 'Computer wins!', 'O': 'You win!'}.get(winner(b))` looks up the winner. `.get` returns `None` if there is no winner.
   - `or (' ' not in b and 'Draw!')` runs only when the first part is `None`. If the board is full, `and` gives `'Draw!'`. Otherwise it gives `False`.
   - So `msg` is a message string, or a falsy value if the game continues.
-- **L33-34** Print the message if there is one.
-- **L35** `return bool(msg)` returns `True` if the game is over.
+- **L31-32** Print the message if there is one.
+- **L33** `return bool(msg)` returns `True` if the game is over.
 
 **Main game loop**
 
-- **L37** `b = [' '] * 9` creates an empty board.
-- **L38-39** Prints the title and the empty, numbered board.
-- **L40** `while True:` repeats until a `break`.
-- **L41** `move = input(...).strip()` reads your move and removes stray spaces.
-- **L42** The list `[str(i) for i in range(9) if b[i] == ' ']` contains the numbers of the empty cells, as strings. If your input isn't one of them (a taken cell, a letter, `9`, ...)...
-- **L43-44** ...print an error and `continue` back to the top of the loop to ask again.
-- **L45** `b[int(move)] = 'O'` places your O.
-- **L46** Shows the board.
-- **L47-48** Stops if your move ended the game.
-- **L49** `cell = minimax(b, 0, True)[1]` searches from the current board, at depth 0, with X to move, and takes the best move (`[1]`).
-- **L50** `b[cell] = 'X'` plays the computer's move.
-- **L51-52** Announces and shows it.
-- **L53-54** Stops if the computer's move ended the game.
+- **L35** `b = [' '] * 9` creates an empty board.
+- **L36-37** Prints the title and the empty, numbered board.
+- **L38** `while True:` repeats until a `break`.
+- **L39** `move = input(...).strip()` reads your move and removes stray spaces.
+- **L40** The list `[str(i) for i in range(9) if b[i] == ' ']` contains the numbers of the empty cells, as strings. If your input isn't one of them (a taken cell, a letter, `9`, ...)...
+- **L41-42** ...print an error and `continue` back to the top of the loop to ask again.
+- **L43** `b[int(move)] = 'O'` places your O.
+- **L44** Shows the board.
+- **L45-46** Stops if your move ended the game.
+- **L47** `cell = minimax(b, 0, True)[1]` searches from the current board, at depth 0, with X to move, and takes the best move (`[1]`).
+- **L48** `b[cell] = 'X'` plays the computer's move.
+- **L49-50** Announces and shows it.
+- **L51-52** Stops if the computer's move ended the game.
 
 Sample session:
 
@@ -577,8 +579,10 @@ K-Means cannot tell you the right `k`. Common methods are domain knowledge, the 
 
 ## Line by line
 
-- **L1-2** Imports.
-- **L4-5** Loads Iris. The species `y` are **not** used by k-means.
+- **L1** `import numpy as np` for the maths.
+- **L2** `load_iris` loads the dataset.
+- **L4** Loads Iris.
+- **L5** `X` is the features. The species `y` are **not** used by k-means.
 - **L7** Looks for 3 clusters.
 - **L8** A random generator. Seed `0` makes the result the same every run.
 - **L9** Picks `k` different random flowers as the starting centroids.
@@ -586,7 +590,8 @@ K-Means cannot tell you the right `k`. Common methods are domain knowledge, the 
 - **L11** The distance from every flower to every centroid. `X[:, None]` adds an axis so NumPy subtracts every centroid from every flower: one row per flower, one column per centroid.
 - **L12** **Assign step:** every flower joins its nearest centroid.
 - **L13** **Update step:** every centroid moves to the mean of its flowers.
-- **L15-16** Prints the centroids.
+- **L15** Prints a heading.
+- **L16** Prints the 3 centroids: one row per cluster, one column per feature.
 - **L17** Prints the cluster number of every flower. The first 50 flowers are setosa, and they all land in the same cluster.
 
 Output:
@@ -676,18 +681,25 @@ The decision boundary is the line $0.99\,x_1 + 0.49\,x_2 = 5.74$, and `[4, 4]` l
 
 ## Line by line
 
-- **L1-4** Imports. `StandardScaler` rescales the features.
+- **L1** `import numpy as np` for the maths.
+- **L2** `load_iris` loads the dataset.
+- **L3** `train_test_split` splits it.
+- **L4** `StandardScaler` rescales the features.
 - **L6** Loads Iris.
 - **L7** Logistic regression separates two classes, so setosa (`0`) is dropped. 100 flowers remain.
 - **L8** Subtracting 1 turns versicolor (`1`) into `0` and virginica (`2`) into `1`.
 - **L9** Splits off 20% as the test set.
-- **L11-12** `fit_transform` learns each feature's mean and standard deviation from the training set and rescales it to mean 0 and spread 1. Gradient descent then treats all features equally.
+- **L11** Creates the scaler.
+- **L12** `fit_transform` learns each feature's mean and standard deviation from the training set and rescales it to mean 0 and spread 1. Gradient descent then treats all features equally.
 - **L13** Rescales the test set with the **same** training values.
-- **L15-16** Learning rate and number of training steps.
-- **L17-18** Starts with zero weights (one per feature) and zero bias.
+- **L15** `lr = 0.1` is the learning rate: how big each gradient step is.
+- **L16** `iterations = 1000` is how many training steps to take.
+- **L17** `np.zeros(X_train.shape[1])` starts with one zero weight per feature. `X_train.shape[1]` is the number of columns, 4.
+- **L18** The bias starts at 0. With all zeros, every first prediction is $\sigma(0) = 0.5$.
 - **L19** Repeats the training step.
 - **L20** The sigmoid gives the probability of virginica for every training flower.
-- **L21-22** One gradient descent step: nudge the weights and the bias against the error `p - y_train` (see program 6).
+- **L21** Weight update. `p - y_train` is the error for each flower. `X_train.T @ (p - y_train) / len(y_train)` is the gradient: how much each weight contributed to the errors (derived above). The weights step against it, scaled by the learning rate `lr`.
+- **L22** Bias update. Its gradient is the average error, `np.mean(p - y_train)`.
 - **L24** The probability of virginica for every test flower.
 - **L25** Probability 0.5 or more means virginica (`1`), otherwise versicolor (`0`).
 - **L27** Prints the learned weights. Petal length and width get the largest, so they matter most.
@@ -749,8 +761,12 @@ The predicted class is the one with the highest score. The program computes this
 
 ## Line by line
 
-- **L1-3** Imports.
-- **L5-7** Loads Iris and splits off 20% as the test set.
+- **L1** `import numpy as np` for the maths.
+- **L2** `load_iris` loads the dataset.
+- **L3** `train_test_split` splits it.
+- **L5** Loads Iris.
+- **L6** `X` is the features, `y` the species numbers.
+- **L7** Splits off 20% as the test set.
 - **L9** Empty lists for what is learned about each species.
 - **L10** Goes through the 3 species, `0`, `1` and `2`.
 - **L11** `Xc` is the training flowers of that species.
@@ -761,7 +777,7 @@ The predicted class is the one with the highest score. The program computes this
 - **L17** Goes through the test flowers.
 - **L18** `scores` will hold one score per species.
 - **L19** Tries each species.
-- **L20** The Gaussian (bell curve) likelihood of each of the flower's 4 features, given this species: $\frac{1}{\sqrt{2\pi\sigma^2}} e^{-(x-\mu)^2 / 2\sigma^2}$ (see program 7).
+- **L20** The Gaussian (bell curve) likelihood of each of the flower's 4 features, given this species: $\frac{1}{\sqrt{2\pi\sigma^2}} e^{-(x-\mu)^2 / 2\sigma^2}$, using the species' means and variances learned above. The result has one value per feature.
 - **L21** The score: log of the prior plus the sum of the logs of the 4 likelihoods. Adding logs is the same as multiplying the probabilities, but it doesn't round down to 0.
 - **L22** `np.argmax(scores)` is the species with the highest score.
 - **L23** Turns the list into an array.
@@ -1002,54 +1018,129 @@ Each run saves its graph as a PNG in the folder you run it from, and opens it in
 
 ## [evaluation/knn.py](evaluation/knn.py)
 
-- **L1-7** Imports. From `sklearn.metrics`:
-  - `confusion_matrix` builds the table;
-  - `classification_report` prints precision, recall, F1 and support;
-  - `ConfusionMatrixDisplay` draws the table as a picture.
-- **L9-11** Loads Iris and splits off 20% as the test set.
-- **L13** Asks for `k`. `int(...)` turns the typed text into a number.
-- **L15-20** kNN, the same as [knn.py](knn.py).
-- **L22** Prints the accuracy.
-- **L23-24** Prints the confusion matrix. Rows and columns are in species order: setosa, versicolor, virginica.
-- **L25-26** Prints the report. `target_names` shows species names instead of `0`, `1`, `2`.
-- **L28** Draws the confusion matrix. Brighter cells hold bigger numbers.
-- **L29** Its title.
-- **L30** Saves it as `knn.png`.
-- **L31** Opens the window. The program ends when you close it.
+- **L1** `Counter` counts the neighbours' votes.
+- **L3** `matplotlib.pyplot` draws the graph.
+- **L4** `import numpy as np` for the maths.
+- **L5** `load_iris` loads the dataset.
+- **L6** The evaluation tools from `sklearn.metrics`: `confusion_matrix` builds the table, `classification_report` prints the scores, and `ConfusionMatrixDisplay` draws the table as a picture.
+- **L7** `train_test_split` splits the data.
+- **L9** Loads Iris.
+- **L10** `X` is the features, `y` the species numbers.
+- **L11** Splits off 20% as the test set. `random_state=0` makes the split the same every run.
+- **L13** Asks for `k`. `int(...)` turns the typed text into a whole number.
+- **L15** `y_pred` collects one prediction per test flower.
+- **L16** Goes through the test flowers one at a time.
+- **L17** `X_train - x` subtracts the test flower from every training flower at once. `np.linalg.norm(..., axis=1)` turns each row into a distance.
+- **L18** `np.argsort(distances)` lists the training flowers from nearest to farthest. `[:k]` keeps the first `k`.
+- **L19** `y_train[nearest]` is the species of those neighbours. `Counter(...).most_common(1)[0][0]` picks the species that appears most often.
+- **L20** Turns the list into a NumPy array, so it can be compared with `y_test`.
+- **L22** `y_pred == y_test` is True where the prediction is right. Its mean is the accuracy.
+- **L23** Prints a heading.
+- **L24** `confusion_matrix(y_test, y_pred)` counts every (actual, predicted) pair and prints the table. Rows are the actual class and columns the predicted class, in order setosa, versicolor, virginica.
+- **L25** Prints a heading.
+- **L26** `classification_report(...)` prints precision, recall, F1-score and support for each class, then the overall accuracy and the averages. `target_names` shows names instead of numbers.
+- **L28** `ConfusionMatrixDisplay.from_predictions(...)` builds the confusion matrix from the real and predicted labels and draws it as a grid. Brighter cells hold bigger numbers. `display_labels` puts species names on the axes.
+- **L29** `plt.title(...)` sets the title above the picture.
+- **L30** `plt.savefig('knn.png')` saves the picture as a PNG file in the folder you run the program from.
+- **L31** `plt.show()` opens the picture in a window. The program ends when you close it.
 
 ## [evaluation/naive_bayes.py](evaluation/naive_bayes.py)
 
-- **L1-5** Imports.
-- **L7-9** Loads Iris and splits it.
-- **L11-16** Training, the same as [naive_bayes.py](naive_bayes.py).
-- **L18-25** Prediction, the same as [naive_bayes.py](naive_bayes.py).
-- **L27-31** Prints the accuracy, the confusion matrix and the report.
-- **L33-36** Draws, saves and shows the confusion matrix.
+- **L1** `matplotlib.pyplot` draws the graph.
+- **L2** `import numpy as np` for the maths.
+- **L3** `load_iris` loads the dataset.
+- **L4** The evaluation tools: `confusion_matrix`, `classification_report` and `ConfusionMatrixDisplay`.
+- **L5** `train_test_split` splits the data.
+- **L7** Loads Iris.
+- **L8** `X` is the features, `y` the species numbers.
+- **L9** Splits off 20% as the test set.
+- **L11** Empty lists for what is learned about each species.
+- **L12** Goes through the 3 species, `0`, `1` and `2`.
+- **L13** `Xc` is the training flowers of that species.
+- **L14** The **prior**: the fraction of training flowers that are this species.
+- **L15** The mean of each feature for this species.
+- **L16** The variance of each feature for this species.
+- **L18** `y_pred` collects one prediction per test flower.
+- **L19** Goes through the test flowers.
+- **L20** `scores` will hold one score per species.
+- **L21** Tries each species.
+- **L22** The Gaussian (bell curve) likelihood of each of the flower's 4 features, given this species: $\frac{1}{\sqrt{2\pi\sigma^2}} e^{-(x-\mu)^2 / 2\sigma^2}$.
+- **L23** The score: log of the prior plus the sum of the logs of the 4 likelihoods. Adding logs is the same as multiplying the probabilities, but it doesn't round down to 0.
+- **L24** `np.argmax(scores)` is the species with the highest score.
+- **L25** Turns the list into an array.
+- **L27** Prints the accuracy.
+- **L28** Prints a heading.
+- **L29** `confusion_matrix(y_test, y_pred)` counts every (actual, predicted) pair and prints the table. Rows are the actual class and columns the predicted class, in order setosa, versicolor, virginica.
+- **L30** Prints a heading.
+- **L31** `classification_report(...)` prints precision, recall, F1-score and support for each class, then the overall accuracy and the averages. `target_names` shows names instead of numbers.
+- **L33** `ConfusionMatrixDisplay.from_predictions(...)` builds the confusion matrix from the real and predicted labels and draws it as a grid. Brighter cells hold bigger numbers. `display_labels` puts species names on the axes.
+- **L34** `plt.title(...)` sets the title above the picture.
+- **L35** `plt.savefig('naive_bayes.png')` saves the picture as a PNG file in the folder you run the program from.
+- **L36** `plt.show()` opens the picture in a window. The program ends when you close it.
 
 ## [evaluation/logistic_regression.py](evaluation/logistic_regression.py)
 
-- **L1-6** Imports.
-- **L8-11** Loads Iris, keeps versicolor (`0`) and virginica (`1`), and splits.
-- **L13-15** Rescales the features using the training set's mean and standard deviation.
+- **L1** `matplotlib.pyplot` draws the graph.
+- **L2** `import numpy as np` for the maths.
+- **L3** `load_iris` loads the dataset.
+- **L4** The evaluation tools: `confusion_matrix`, `classification_report` and `ConfusionMatrixDisplay`.
+- **L5** `train_test_split` splits the data.
+- **L6** `StandardScaler` rescales the features.
+- **L8** Loads Iris.
+- **L9** Logistic regression separates two classes, so setosa (`0`) is dropped. 100 flowers remain.
+- **L10** Subtracting 1 turns versicolor (`1`) into `0` and virginica (`2`) into `1`.
+- **L11** Splits off 20% as the test set.
+- **L13** Creates the scaler.
+- **L14** `fit_transform` learns each feature's mean and standard deviation from the training set and rescales it to mean 0 and spread 1.
+- **L15** Rescales the test set with the **same** training values.
 - **L17** Asks for the learning rate. `float(...)` allows decimals like `0.1`.
-- **L18** Asks for the number of iterations.
-- **L20-25** Training, the same as [logistic_regression.py](logistic_regression.py).
-- **L27-28** Predicts the test flowers.
-- **L30-35** Prints the weights, the accuracy, the confusion matrix and the report.
-- **L37-40** Draws, saves and shows the confusion matrix.
+- **L18** Asks for the number of iterations. `int(...)` turns it into a whole number.
+- **L20** Starts with one zero weight per feature.
+- **L21** The bias starts at 0.
+- **L22** Repeats the training step.
+- **L23** The sigmoid gives the probability of virginica for every training flower.
+- **L24** Weight update: step against the gradient `X_train.T @ (p - y_train) / len(y_train)`, scaled by `lr`.
+- **L25** Bias update: step against the average error.
+- **L27** The probability of virginica for every test flower.
+- **L28** Probability 0.5 or more means virginica (`1`), otherwise versicolor (`0`).
+- **L30** Prints the learned weights and bias.
+- **L31** Prints the accuracy.
+- **L32** Prints a heading.
+- **L33** `confusion_matrix(y_test, y_pred)` counts every (actual, predicted) pair and prints the table. Rows are the actual class and columns the predicted class, in order versicolor, virginica.
+- **L34** Prints a heading.
+- **L35** `classification_report(...)` prints precision, recall, F1-score and support for each class, then the overall accuracy and the averages. `target_names` shows names instead of numbers.
+- **L37** `ConfusionMatrixDisplay.from_predictions(...)` builds the confusion matrix from the real and predicted labels and draws it as a grid. Brighter cells hold bigger numbers. `display_labels` puts species names on the axes.
+- **L38** `plt.title(...)` sets the title above the picture.
+- **L39** `plt.savefig('logistic_regression.png')` saves the picture as a PNG file in the folder you run the program from.
+- **L40** `plt.show()` opens the picture in a window. The program ends when you close it.
 
 ## [evaluation/kmeans.py](evaluation/kmeans.py)
 
-- **L1-4** Imports.
-- **L6-7** Loads Iris.
+- **L1** `matplotlib.pyplot` draws the graph.
+- **L2** `import numpy as np` for the maths.
+- **L3** `load_iris` loads the dataset.
+- **L4** `confusion_matrix` is used to count species against clusters.
+- **L6** Loads Iris.
+- **L7** `X` is the features. The species `y` are only used at the end to check the clusters.
 - **L9** Asks for the number of clusters `k`.
-- **L11-16** K-means, the same as [kmeans.py](kmeans.py).
-- **L18-19** Prints the centroids.
-- **L20-21** K-means has no labels, so there is no real confusion matrix. Instead, `confusion_matrix(y, labels)` counts how many flowers of each species landed in each cluster. It always makes a square table, so `[:3, :k]` keeps the 3 species rows and the `k` cluster columns. A good clustering puts each species mostly in one cluster.
-- **L23-24** Plots the flowers by petal length and width, one colour per cluster.
+- **L11** A random generator. Seed `0` makes the result the same every run.
+- **L12** Picks `k` different random flowers as the starting centroids.
+- **L13** Repeats the two k-means steps 100 times.
+- **L14** The distance from every flower to every centroid: one row per flower, one column per centroid.
+- **L15** **Assign step:** every flower joins its nearest centroid.
+- **L16** **Update step:** every centroid moves to the mean of its flowers.
+- **L18** Prints a heading.
+- **L19** Prints the centroids: one row per cluster, one column per feature.
+- **L20** Prints a heading.
+- **L21** K-means has no labels, so there is no real confusion matrix. Instead, `confusion_matrix(y, labels)` counts how many flowers of each species landed in each cluster. It always makes a square table, so `[:3, :k]` keeps the 3 species rows and the `k` cluster columns. A good clustering puts each species mostly in one cluster.
+- **L23** Goes through the clusters.
+- **L24** Plots that cluster's flowers by petal length (column 2) and petal width (column 3), in its own colour.
 - **L25** Marks the centroids with big black crosses.
-- **L26-29** Title, axis labels and legend.
-- **L30-31** Saves `kmeans.png` and opens the window.
+- **L26** Title.
+- **L27-28** Axis labels.
+- **L29** Legend: which colour is which cluster.
+- **L30** Saves `kmeans.png` in the folder you run the program from.
+- **L31** Opens the window. The program ends when you close it.
 
 ---
 
