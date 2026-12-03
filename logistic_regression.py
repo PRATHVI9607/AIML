@@ -1,21 +1,28 @@
 import numpy as np
+from sklearn.datasets import load_iris
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler
 
-def train(X, y, lr=0.1, iters=1000):
-    w, b = np.zeros(X.shape[1]), 0.0
-    for _ in range(iters):
-        p = 1 / (1 + np.exp(-(X @ w + b)))
-        w -= lr * X.T @ (p - y) / len(y)
-        b -= lr * np.mean(p - y)
-    return w, b
+iris = load_iris()
+X = iris.data[iris.target != 0]
+y = iris.target[iris.target != 0] - 1
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=0)
 
-def predict(X, w, b):
-    return (1 / (1 + np.exp(-(X @ w + b))) >= 0.5).astype(int)
+scaler = StandardScaler()
+X_train = scaler.fit_transform(X_train)
+X_test = scaler.transform(X_test)
 
-X_train = np.array([[1, 2], [2, 3], [3, 1], [6, 5], [7, 7], [8, 6]])
-y_train = np.array([0, 0, 0, 1, 1, 1])
-X_test = np.array([[2, 2], [7, 6], [4, 4]])
+lr = 0.1
+iterations = 1000
+w = np.zeros(X_train.shape[1])
+b = 0
+for _ in range(iterations):
+    p = 1 / (1 + np.exp(-(X_train @ w + b)))
+    w -= lr * X_train.T @ (p - y_train) / len(y_train)
+    b -= lr * np.mean(p - y_train)
 
-w, b = train(X_train, y_train)
-print('Weights:', w.round(2), 'Bias:', round(b, 2))
-for point, label in zip(X_test, predict(X_test, w, b)):
-    print(f'{point} -> class {label}')
+p = 1 / (1 + np.exp(-(X_test @ w + b)))
+y_pred = (p >= 0.5).astype(int)
+
+print('Weights:', w, 'Bias:', b)
+print('Accuracy:', np.mean(y_pred == y_test))

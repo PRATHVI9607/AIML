@@ -1,22 +1,17 @@
 import numpy as np
+from sklearn.datasets import load_iris
 
-def kmeans(X, k, iters=100, seed=0):
-    rng = np.random.default_rng(seed)
-    centroids = X[[rng.integers(len(X))]]
-    for _ in range(k - 1):
-        d = np.linalg.norm(X[:, None] - centroids, axis=2).min(axis=1) ** 2
-        centroids = np.vstack([centroids, X[rng.choice(len(X), p=d / d.sum())]])
-    for _ in range(iters):
-        labels = np.linalg.norm(X[:, None] - centroids, axis=2).argmin(axis=1)
-        new = np.array([X[labels == i].mean(axis=0) if np.any(labels == i) else centroids[i] for i in range(k)])
-        if np.allclose(new, centroids):
-            break
-        centroids = new
-    return centroids, labels
+iris = load_iris()
+X, y = iris.data, iris.target
 
-X = np.array([[1, 2], [1.5, 1.8], [1, 0.6], [5, 8], [8, 8], [9, 11], [8, 2], [9, 3], [10, 2]])
-centroids, labels = kmeans(X, k=3)
+k = 3
+rng = np.random.default_rng(0)
+centroids = X[rng.choice(len(X), k, replace=False)]
+for _ in range(100):
+    distances = np.linalg.norm(X[:, None] - centroids, axis=2)
+    labels = np.argmin(distances, axis=1)
+    centroids = np.array([X[labels == i].mean(axis=0) for i in range(k)])
 
-print('Centroids:\n', centroids.round(2))
-for point, label in zip(X, labels):
-    print(f'{point} -> cluster {label}')
+print('Centroids:')
+print(centroids)
+print('Cluster of each flower:', labels)

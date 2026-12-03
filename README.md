@@ -14,19 +14,18 @@ Classic Artificial Intelligence and Machine Learning algorithms written from scr
 | 2 | [alpha_beta.py](alpha_beta.py) | Minimax with Alpha-Beta pruning on a fixed tree | Adversarial search |
 | 3 | [hill_climbing.py](hill_climbing.py) | Hill climbing to maximize a single-variable function $f(x)$ | Local search / optimization |
 | 4 | [knn.py](knn.py) | k-Nearest Neighbours classifier | Supervised learning |
-| 5 | [kmeans.py](kmeans.py) | K-Means clustering with k-means++ initialization | Unsupervised learning |
+| 5 | [kmeans.py](kmeans.py) | K-Means clustering | Unsupervised learning |
 | 6 | [logistic_regression.py](logistic_regression.py) | Logistic regression trained by gradient descent | Supervised learning |
 | 7 | [naive_bayes.py](naive_bayes.py) | Gaussian Naive Bayes classifier | Supervised / probabilistic |
 | 8 | [eight_puzzle.py](eight_puzzle.py) | 8-puzzle solver using A* search | Informed (heuristic) search |
-| 9 | [working/](working/) | Programs 4-7 run on the real **Iris** dataset | Real-data versions |
-| 10 | [evaluation/](evaluation/) | Programs 4-7 on Iris with confusion matrices, classification reports and graphs | Model evaluation |
+| 9 | [evaluation/](evaluation/) | Programs 4-7 on Iris with confusion matrices, classification reports and graphs | Model evaluation |
 
 ## Requirements and how to run
 
 - Python 3.8 or newer (tested on Python 3.14)
-- NumPy (`pip install numpy`). Programs 4-7, 9 and 10 need it. Programs 1-3 and 8 use only the standard library.
-- scikit-learn (`pip install scikit-learn`). Programs 9 and 10 need it, to load the Iris dataset and evaluate the models.
-- Matplotlib (`pip install matplotlib`). Only program 10 needs it, for the graphs.
+- NumPy (`pip install numpy`). Programs 4-7 and 9 need it. Programs 1-3 and 8 use only the standard library.
+- scikit-learn (`pip install scikit-learn`). Programs 4-7 and 9 need it, to load the Iris dataset and evaluate the models.
+- Matplotlib (`pip install matplotlib`). Only program 9 needs it, for the graphs.
 
 ```bash
 python3 tictactoe.py          # interactive game, type a cell number 0-8
@@ -38,13 +37,7 @@ python3 logistic_regression.py
 python3 naive_bayes.py
 python3 eight_puzzle.py       # type a board, e.g. 8 6 7 2 5 4 3 0 1
 
-cd working
-python3 knn_iris.py
-python3 kmeans_iris.py
-python3 logistic_regression_iris.py
-python3 naive_bayes_iris.py
-
-cd ../evaluation
+cd evaluation
 python3 knn.py                # asks for k
 python3 naive_bayes.py
 python3 logistic_regression.py  # asks for learning rate and iterations
@@ -392,6 +385,33 @@ For `sin(x) + x/5`, the true local maximum is where $\cos x = -\tfrac15$, at $x 
 
 ---
 
+# The Iris dataset (programs 4-7 and 9)
+
+Programs 4-7 and the [evaluation/](evaluation/) folder all use the same real dataset. Each ML program runs straight from top to bottom: load the data, run the algorithm, print the result. The algorithms are written by hand. Only loading, splitting and scaling the data use scikit-learn (`sklearn`).
+
+### The dataset
+
+The **Iris** flower dataset (R. A. Fisher, 1936) comes built into scikit-learn, so there is no file to download: `load_iris()` returns it.
+
+- **150 flowers**, **50 of each species**: *setosa*, *versicolor* and *virginica*.
+- **4 numerical features**, in cm: sepal length, sepal width, petal length, petal width.
+- **Target:** the species. It is categorical, stored as `0` (setosa), `1` (versicolor) and `2` (virginica).
+- No missing values.
+
+| Field | Contents |
+|---|---|
+| `iris.data` | the features, a `150 x 4` array |
+| `iris.target` | the species number of each flower |
+| `iris.target_names` | `['setosa', 'versicolor', 'virginica']` |
+
+Setosa is easy to tell apart. Versicolor and virginica overlap, so that's where mistakes happen.
+
+### Train/test split
+
+`train_test_split(X, y, test_size=0.2, random_state=0)` shuffles the flowers and holds back 20% (30 flowers) for testing. The model learns only from the other 120. Testing on flowers it has never seen shows how well it really works. `random_state=0` fixes the shuffle, so every run gives the same split.
+
+---
+
 # 4. k-Nearest Neighbours (kNN) — [knn.py](knn.py)
 
 ## The algorithm from scratch
@@ -423,7 +443,7 @@ $$\text{dist}(p, q) = \sqrt{(p_1 - q_1)^2 + (p_2 - q_2)^2 + \dots + (p_d - q_d)^
   - An odd `k` avoids tied votes when there are 2 classes.
 - **Scale matters.** A feature measured in thousands dominates one measured in single digits. Features are usually rescaled to similar ranges first.
 
-### Worked example: classifying `[4, 4]`
+### Worked example on small hand-made data
 
 | Training point | Label | Distance to (4, 4) |
 |---|---|---|
@@ -438,34 +458,32 @@ The 3 nearest are (2,3) A, (6,5) B and (3,1) A. The vote is 2 A to 1 B, so the p
 
 ## Line by line
 
-- **L1** `import numpy as np` for fast array maths.
-- **L2** `from collections import Counter`. A `Counter` counts how often each item appears, which is exactly what the vote needs.
-- **L4** `knn_predict(X_train, y_train, X_test, k=3)` takes the training points, their labels, the points to classify, and the number of neighbours.
-- **L5** `preds = []` collects one prediction per test point.
-- **L6** `for x in X_test:` handles one test point at a time.
-- **L7** `nearest = np.argsort(np.linalg.norm(X_train - x, axis=1))[:k]`. Read it from the inside out:
-  - `X_train - x`: NumPy **broadcasting** subtracts `x` from *every* row at once, giving the difference vector to each training point. Shape: `(6, 2)`.
-  - `np.linalg.norm(..., axis=1)`: the length of each row, which is the Euclidean distance. Shape: `(6,)`.
-  - `np.argsort(...)`: the *indexes* that would sort the distances from smallest to largest.
-  - `[:k]`: keeps the first `k` indexes, the k nearest points.
-- **L8**
-  - `y_train[nearest]` gets the labels of those neighbours, for example `['A', 'B', 'A']`.
-  - `Counter(...)` counts them: `{'A': 2, 'B': 1}`.
-  - `.most_common(1)` returns the top entry as a list: `[('A', 2)]`.
-  - `[0][0]` takes the label `'A'` out of that list.
-  - If counts tie, `Counter` keeps the label it saw first, which is the label of the nearest neighbour.
-- **L9** Returns all predictions as a NumPy array.
-- **L11** Training points. Group A sits around (1-3, 1-3), and group B around (6-8, 5-7).
-- **L12** Their labels, in the same order.
-- **L13** New points to classify.
-- **L15-16** `zip` pairs each test point with its prediction, and the loop prints them.
+- **L1** `Counter` counts the neighbours' votes.
+- **L3** `import numpy as np`.
+- **L4** `load_iris` loads the dataset.
+- **L5** `train_test_split` splits it.
+- **L7** Loads Iris.
+- **L8** `X` is the features, `y` the species numbers.
+- **L9** Splits off 20% as the test set.
+- **L11** Uses the 3 nearest neighbours.
+- **L12** `y_pred` collects one prediction per test flower.
+- **L13** Goes through the test flowers one at a time.
+- **L14** `X_train - x` subtracts the test flower from every training flower at once. `np.linalg.norm(..., axis=1)` turns each row into a distance.
+- **L15** `np.argsort(distances)` lists the training flowers from nearest to farthest. `[:k]` keeps the first `k`.
+- **L16** `y_train[nearest]` is the species of those neighbours. `Counter(...).most_common(1)[0][0]` picks the species that appears most often.
+- **L17** Turns the list into a NumPy array, so it can be compared with `y_test`.
+- **L19** `y_pred == y_test` is True where the prediction is right. Its mean is the accuracy.
+- **L20** `iris.target_names[y_pred]` turns the numbers back into species names.
 
 Output:
 
 ```
-[2 2] -> A
-[7 6] -> B
-[4 4] -> A
+Accuracy: 0.9666666666666667
+Predictions: ['virginica' 'versicolor' 'setosa' 'virginica' 'setosa' 'virginica'
+ 'setosa' 'versicolor' 'versicolor' 'versicolor' 'virginica' 'versicolor'
+ 'versicolor' 'versicolor' 'virginica' 'setosa' 'versicolor' 'versicolor'
+ 'setosa' 'setosa' 'virginica' 'versicolor' 'setosa' 'setosa' 'virginica'
+ 'setosa' 'setosa' 'versicolor' 'versicolor' 'setosa']
 ```
 
 ---
@@ -499,75 +517,41 @@ Repeat until the centroids stop moving.
 
 So the algorithm must settle. But it settles in a **local** minimum, which is not always the best possible clustering. That depends on where the centroids start.
 
-### k-means++ initialization
+### Starting centroids
 
-Starting with random centroids can put two of them inside the same real cluster. **k-means++** spreads the starting centroids out:
-
-1. Pick the first centroid uniformly at random from the data points.
-2. For every point, compute $D(x)$, its distance to the **nearest** centroid chosen so far.
-3. Pick the next centroid at random, with probability proportional to $D(x)^2$. Far-away points are much more likely to be picked.
-4. Repeat until there are `k` centroids.
+The program picks `k` different random flowers as the starting centroids. A fixed random seed (`0`) makes every run start from the same flowers, so the result is always the same. A bad start can leave K-Means in a poor local minimum; this seed gives the good 3-cluster result on Iris.
 
 ### Choosing k
 
-K-Means cannot tell you the right `k`. Common methods are domain knowledge, the "elbow" in a plot of inertia against `k`, and silhouette scores. In this program the data clearly has 3 groups, so `k = 3`.
+K-Means cannot tell you the right `k`. Common methods are domain knowledge, the "elbow" in a plot of inertia against `k`, and silhouette scores. Iris has 3 species, so the program uses `k = 3`.
 
 ## Line by line
 
-- **L1** `import numpy as np`.
-- **L3** `kmeans(X, k, iters=100, seed=0)` takes the points, the number of clusters, the maximum number of iterations, and a random seed so that every run gives the same result.
-- **L4** `rng = np.random.default_rng(seed)` creates a seeded random number generator.
-
-**k-means++ initialization (L5-8)**
-
-- **L5** `centroids = X[[rng.integers(len(X))]]` picks one random index and takes that point. The **double brackets** index with a list, so the result keeps 2 dimensions, shape `(1, 2)`: a list of centroids holding one centroid, not a bare point.
-- **L6** `for _ in range(k - 1):` adds the remaining `k - 1` centroids.
-- **L7** `d = np.linalg.norm(X[:, None] - centroids, axis=2).min(axis=1) ** 2` computes $D(x)^2$ for every point, using broadcasting:
-  - `X[:, None]` has shape `(n, 1, 2)`. `centroids` has shape `(c, 2)`.
-  - Subtracting them broadcasts to `(n, c, 2)`: the difference from every point to every centroid.
-  - `norm(axis=2)` gives shape `(n, c)`: a table of distances, one row per point and one column per centroid.
-  - `.min(axis=1)` gives shape `(n,)`: each point's distance to its **nearest** centroid.
-  - `** 2` squares it.
-- **L8** `rng.choice(len(X), p=d / d.sum())` picks an index with probability proportional to `d`. Dividing by the sum turns the distances into probabilities that add up to 1. Points that are already centroids have `d = 0`, so they can't be picked again. `np.vstack` appends the chosen point as a new row.
-
-**Lloyd's loop (L9-14)**
-
-- **L9** `for _ in range(iters):` repeats at most `iters` times.
-- **L10** **Assign step.** The same distance table as L7, but `.argmin(axis=1)` returns the *index* of the nearest centroid instead of the distance. `labels[j]` is the cluster number of point `j`.
-- **L11** **Update step.** For each cluster `i`:
-  - `X[labels == i]` selects the points in cluster `i` (a boolean mask).
-  - `.mean(axis=0)` averages them feature by feature. That average is the new centroid.
-  - `if np.any(labels == i) else centroids[i]`: if a cluster ended up empty, its old centroid is kept. The mean of zero points would be `NaN`.
-- **L12-13** `if np.allclose(new, centroids): break` If the centroids barely moved (within a tiny tolerance), the algorithm has converged, so stop early.
-- **L14** `centroids = new` accepts the new centroids and loops again.
-- **L15** Returns the final centroids and each point's cluster.
-
-**Main program (L17-22)**
-
-- **L17** 9 points forming 3 visible groups: bottom-left near (1, 1.5), top near (7, 9), and bottom-right near (9, 2).
-- **L18** Clusters them into 3 groups.
-- **L20** Prints the centroids, rounded to 2 decimals.
-- **L21-22** Prints each point with its cluster number.
+- **L1-2** Imports.
+- **L4-5** Loads Iris. The species `y` are **not** used by k-means.
+- **L7** Looks for 3 clusters.
+- **L8** A random generator. Seed `0` makes the result the same every run.
+- **L9** Picks `k` different random flowers as the starting centroids.
+- **L10** Repeats the two k-means steps 100 times, which is plenty for Iris to settle.
+- **L11** The distance from every flower to every centroid. `X[:, None]` adds an axis so NumPy subtracts every centroid from every flower: one row per flower, one column per centroid.
+- **L12** **Assign step:** every flower joins its nearest centroid.
+- **L13** **Update step:** every centroid moves to the mean of its flowers.
+- **L15-16** Prints the centroids.
+- **L17** Prints the cluster number of every flower. The first 50 flowers are setosa, and they all land in the same cluster.
 
 Output:
 
 ```
 Centroids:
- [[9.   2.33]
- [1.17 1.47]
- [7.33 9.  ]]
-[1. 2.] -> cluster 1
-[1.5 1.8] -> cluster 1
-[1.  0.6] -> cluster 1
-[5. 8.] -> cluster 2
-[8. 8.] -> cluster 2
-[ 9. 11.] -> cluster 2
-[8. 2.] -> cluster 0
-[9. 3.] -> cluster 0
-[10.  2.] -> cluster 0
+[[5.006      3.428      1.462      0.246     ]
+ [5.9016129  2.7483871  4.39354839 1.43387097]
+ [6.85       3.07368421 5.74210526 2.07105263]]
+Cluster of each flower: [0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+ 0 0 0 0 0 0 0 0 0 0 0 0 0 1 1 2 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1
+ 1 1 1 2 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 2 1 2 2 2 2 1 2 2 2 2
+ 2 2 1 1 2 2 2 2 1 2 1 2 1 2 2 1 1 2 2 2 2 2 1 2 2 2 2 1 2 2 2 1 2 2 2 1 2
+ 2 1]
 ```
-
-The cluster *numbers* are arbitrary: "cluster 1" only means "the group whose centroid ended up in row 1". What matters is which points are grouped together.
 
 ---
 
@@ -632,7 +616,7 @@ Each weight is nudged in proportion to how much its feature contributed to the e
 
 This is the same idea as hill climbing (program 3), but going **downhill**. Instead of testing neighbours, it uses the slope to know which way is down.
 
-### Worked example: classifying `[4, 4]`
+### Worked example on small hand-made data
 
 The trained model is $w = [0.99, 0.49]$, $b = -5.74$:
 
@@ -642,30 +626,29 @@ The decision boundary is the line $0.99\,x_1 + 0.49\,x_2 = 5.74$, and `[4, 4]` l
 
 ## Line by line
 
-- **L1** `import numpy as np`.
-- **L3** `train(X, y, lr=0.1, iters=1000)` takes the features, labels (0/1), learning rate and number of gradient steps.
-- **L4** `w, b = np.zeros(X.shape[1]), 0.0` starts with one zero weight per feature (`X.shape[1]` is the number of columns) and a zero bias. At this start, every prediction is $\sigma(0) = 0.5$.
-- **L5** `for _ in range(iters):` takes 1000 gradient steps.
-- **L6** `p = 1 / (1 + np.exp(-(X @ w + b)))` is the **forward pass**. `X @ w` is a matrix-vector product, giving every example's score at once. Adding `b` and applying the sigmoid gives a probability for every example.
-- **L7** `w -= lr * X.T @ (p - y) / len(y)` is the weight update. `p - y` is the error per example. `X.T @ (p - y) / n` is the gradient $\nabla_w$ derived above. Step against it, scaled by `lr`.
-- **L8** `b -= lr * np.mean(p - y)` is the bias update. Its gradient is the mean error.
-- **L9** Returns the learned parameters.
-- **L11-12** `predict` computes the probabilities, compares them with `>= 0.5` (giving `True`/`False`), and `.astype(int)` turns those into `1`/`0`.
-- **L14-16** The same toy data as kNN, with labels 0 and 1.
-- **L18** Trains the model.
-- **L19** Prints the learned weights and bias.
-- **L20-21** Prints each test point's predicted class.
+- **L1-4** Imports. `StandardScaler` rescales the features.
+- **L6** Loads Iris.
+- **L7** Logistic regression separates two classes, so setosa (`0`) is dropped. 100 flowers remain.
+- **L8** Subtracting 1 turns versicolor (`1`) into `0` and virginica (`2`) into `1`.
+- **L9** Splits off 20% as the test set.
+- **L11-12** `fit_transform` learns each feature's mean and standard deviation from the training set and rescales it to mean 0 and spread 1. Gradient descent then treats all features equally.
+- **L13** Rescales the test set with the **same** training values.
+- **L15-16** Learning rate and number of training steps.
+- **L17-18** Starts with zero weights (one per feature) and zero bias.
+- **L19** Repeats the training step.
+- **L20** The sigmoid gives the probability of virginica for every training flower.
+- **L21-22** One gradient descent step: nudge the weights and the bias against the error `p - y_train` (see program 6).
+- **L24** The probability of virginica for every test flower.
+- **L25** Probability 0.5 or more means virginica (`1`), otherwise versicolor (`0`).
+- **L27** Prints the learned weights. Petal length and width get the largest, so they matter most.
+- **L28** Prints the accuracy.
 
 Output:
 
 ```
-Weights: [0.99 0.49] Bias: -5.74
-[2 2] -> class 0
-[7 6] -> class 1
-[4 4] -> class 1
+Weights: [-0.46808969 -1.09325481  3.26390646  3.14670248] Bias: 0.21574375138583055
+Accuracy: 0.9
 ```
-
-kNN called `[4, 4]` class A (0), but logistic regression says class 1. The point sits right between the two groups. kNN decides by its local neighbours, while logistic regression draws one straight line through the whole space. Different models can reasonably disagree near a boundary.
 
 ---
 
@@ -712,40 +695,37 @@ The score of class $c$ is:
 
 $$\text{score}(c) = \log P(c) - \tfrac12 \sum_i \left[\log(2\pi\sigma_i^2) + \frac{(x_i-\mu_i)^2}{\sigma_i^2}\right]$$
 
-The predicted class is the one with the highest score. This formula is exactly line 7 of the program.
+The predicted class is the one with the highest score. The program computes this in L20-21 of the line-by-line section below.
 
 ## Line by line
 
-- **L1** `import numpy as np`.
-- **L3** `train(X, y)` learns the model.
-- **L4** One dictionary comprehension builds the whole model:
-  - `for c in np.unique(y)` loops over each distinct class (`'A'`, `'B'`).
-  - `y == c` is a boolean mask that is `True` for rows of class `c`.
-  - `np.mean(y == c)`: the mean of a True/False array is the fraction of `True` values. That fraction is the **prior** $P(c)$.
-  - `X[y == c].mean(axis=0)`: the **mean** of each feature over the rows of class `c`.
-  - `X[y == c].var(axis=0) + 1e-9`: the **variance** of each feature. The tiny `1e-9` keeps the variance above 0, because a feature with identical values in a class would otherwise cause a division by zero.
-  - The result is `{class: (prior, means, variances)}`.
-- **L6** `predict(X, model)` classifies many points at once.
-- **L7-8** For each class, compute the log score of **every** test point at once:
-  - `(X - mean) ** 2 / var`: the squared distance from the class mean, measured in units of variance, for every point and feature.
-  - `np.log(2 * np.pi * var)`: the normalising term of the Gaussian.
-  - `np.sum(..., axis=1)`: sums over features. This is the naive product, done in log space.
-  - `np.log(prior) - 0.5 * ...`: the full score formula above.
-  - `scores` ends up as a list with one array per class. Each array has one score per test point.
-- **L9**
-  - `np.argmax(scores, axis=0)`: NumPy stacks the list into a `(classes, points)` table and, for each point (column), takes the row of the highest score.
-  - `np.array(list(model))[...]`: `list(model)` lists the class names in the same order as `model.values()`, so the winning index is turned back into a class name.
-- **L11-13** The same toy data as kNN.
-- **L15** Trains the model.
-- **L16** Predicts the test points.
-- **L17-18** Prints the predictions.
+- **L1-3** Imports.
+- **L5-7** Loads Iris and splits off 20% as the test set.
+- **L9** Empty lists for what is learned about each species.
+- **L10** Goes through the 3 species, `0`, `1` and `2`.
+- **L11** `Xc` is the training flowers of that species.
+- **L12** The **prior**: the fraction of training flowers that are this species.
+- **L13** The mean of each feature for this species.
+- **L14** The variance of each feature for this species.
+- **L16** `y_pred` collects one prediction per test flower.
+- **L17** Goes through the test flowers.
+- **L18** `scores` will hold one score per species.
+- **L19** Tries each species.
+- **L20** The Gaussian (bell curve) likelihood of each of the flower's 4 features, given this species: $\frac{1}{\sqrt{2\pi\sigma^2}} e^{-(x-\mu)^2 / 2\sigma^2}$ (see program 7).
+- **L21** The score: log of the prior plus the sum of the logs of the 4 likelihoods. Adding logs is the same as multiplying the probabilities, but it doesn't round down to 0.
+- **L22** `np.argmax(scores)` is the species with the highest score.
+- **L23** Turns the list into an array.
+- **L25-26** Prints the accuracy and the predicted species names.
 
 Output:
 
 ```
-[2 2] -> A
-[7 6] -> B
-[4 4] -> A
+Accuracy: 0.9666666666666667
+Predictions: ['virginica' 'versicolor' 'setosa' 'virginica' 'setosa' 'virginica'
+ 'setosa' 'versicolor' 'versicolor' 'versicolor' 'versicolor' 'versicolor'
+ 'versicolor' 'versicolor' 'versicolor' 'setosa' 'versicolor' 'versicolor'
+ 'setosa' 'setosa' 'virginica' 'versicolor' 'setosa' 'setosa' 'virginica'
+ 'setosa' 'setosa' 'versicolor' 'versicolor' 'setosa']
 ```
 
 ---
@@ -909,117 +889,9 @@ This board cannot be solved (odd number of inversions).
 
 ---
 
-# 9. Real-data versions — [working/](working/)
+# 9. Evaluation with confusion matrices and graphs — [evaluation/](evaluation/)
 
-The [working/](working/) folder runs programs 4-7 on a real dataset. Each file runs straight from top to bottom: load the data, run the algorithm, print the result. The algorithms are written by hand. Only loading, splitting and scaling the data use scikit-learn (`sklearn`).
-
-## The Iris dataset
-
-The **Iris** flower dataset (R. A. Fisher, 1936) comes built into scikit-learn, so there is no file to download: `load_iris()` returns it.
-
-- **150 flowers**, **50 of each species**: *setosa*, *versicolor* and *virginica*.
-- **4 numerical features**, in cm: sepal length, sepal width, petal length, petal width.
-- **Target:** the species. It is categorical, stored as `0` (setosa), `1` (versicolor) and `2` (virginica).
-- No missing values.
-
-| Field | Contents |
-|---|---|
-| `iris.data` | the features, a `150 x 4` array |
-| `iris.target` | the species number of each flower |
-| `iris.target_names` | `['setosa', 'versicolor', 'virginica']` |
-
-Setosa is easy to tell apart. Versicolor and virginica overlap, so that's where mistakes happen.
-
-## Train/test split
-
-`train_test_split(X, y, test_size=0.2, random_state=0)` shuffles the flowers and holds back 20% (30 flowers) for testing. The model learns only from the other 120. Testing on flowers it has never seen shows how well it really works. `random_state=0` fixes the shuffle, so every run gives the same split.
-
-## Results
-
-| Program | Result |
-|---|---|
-| `knn_iris.py` (k = 3) | accuracy 96.67% |
-| `naive_bayes_iris.py` | accuracy 96.67% |
-| `logistic_regression_iris.py` | accuracy 90% (versicolor vs virginica) |
-| `kmeans_iris.py` (k = 3) | setosa all in one cluster; 84 of 100 versicolor/virginica grouped correctly |
-
-## [working/knn_iris.py](working/knn_iris.py)
-
-- **L1** `Counter` counts the neighbours' votes.
-- **L3** `import numpy as np`.
-- **L4** `load_iris` loads the dataset.
-- **L5** `train_test_split` splits it.
-- **L7** Loads Iris.
-- **L8** `X` is the features, `y` the species numbers.
-- **L9** Splits off 20% as the test set.
-- **L11** Uses the 3 nearest neighbours.
-- **L12** `y_pred` collects one prediction per test flower.
-- **L13** Goes through the test flowers one at a time.
-- **L14** `X_train - x` subtracts the test flower from every training flower at once. `np.linalg.norm(..., axis=1)` turns each row into a distance.
-- **L15** `np.argsort(distances)` lists the training flowers from nearest to farthest. `[:k]` keeps the first `k`.
-- **L16** `y_train[nearest]` is the species of those neighbours. `Counter(...).most_common(1)[0][0]` picks the species that appears most often.
-- **L17** Turns the list into a NumPy array, so it can be compared with `y_test`.
-- **L19** `y_pred == y_test` is True where the prediction is right. Its mean is the accuracy.
-- **L20** `iris.target_names[y_pred]` turns the numbers back into species names.
-
-## [working/naive_bayes_iris.py](working/naive_bayes_iris.py)
-
-- **L1-3** Imports.
-- **L5-7** Loads Iris and splits off 20% as the test set.
-- **L9** Empty lists for what is learned about each species.
-- **L10** Goes through the 3 species, `0`, `1` and `2`.
-- **L11** `Xc` is the training flowers of that species.
-- **L12** The **prior**: the fraction of training flowers that are this species.
-- **L13** The mean of each feature for this species.
-- **L14** The variance of each feature for this species.
-- **L16** `y_pred` collects one prediction per test flower.
-- **L17** Goes through the test flowers.
-- **L18** `scores` will hold one score per species.
-- **L19** Tries each species.
-- **L20** The Gaussian (bell curve) likelihood of each of the flower's 4 features, given this species: $\frac{1}{\sqrt{2\pi\sigma^2}} e^{-(x-\mu)^2 / 2\sigma^2}$ (see program 7).
-- **L21** The score: log of the prior plus the sum of the logs of the 4 likelihoods. Adding logs is the same as multiplying the probabilities, but it doesn't round down to 0.
-- **L22** `np.argmax(scores)` is the species with the highest score.
-- **L23** Turns the list into an array.
-- **L25-26** Prints the accuracy and the predicted species names.
-
-## [working/logistic_regression_iris.py](working/logistic_regression_iris.py)
-
-- **L1-4** Imports. `StandardScaler` rescales the features.
-- **L6** Loads Iris.
-- **L7** Logistic regression separates two classes, so setosa (`0`) is dropped. 100 flowers remain.
-- **L8** Subtracting 1 turns versicolor (`1`) into `0` and virginica (`2`) into `1`.
-- **L9** Splits off 20% as the test set.
-- **L11-12** `fit_transform` learns each feature's mean and standard deviation from the training set and rescales it to mean 0 and spread 1. Gradient descent then treats all features equally.
-- **L13** Rescales the test set with the **same** training values.
-- **L15-16** Learning rate and number of training steps.
-- **L17-18** Starts with zero weights (one per feature) and zero bias.
-- **L19** Repeats the training step.
-- **L20** The sigmoid gives the probability of virginica for every training flower.
-- **L21-22** One gradient descent step: nudge the weights and the bias against the error `p - y_train` (see program 6).
-- **L24** The probability of virginica for every test flower.
-- **L25** Probability 0.5 or more means virginica (`1`), otherwise versicolor (`0`).
-- **L27** Prints the learned weights. Petal length and width get the largest, so they matter most.
-- **L28** Prints the accuracy.
-
-## [working/kmeans_iris.py](working/kmeans_iris.py)
-
-- **L1-2** Imports.
-- **L4-5** Loads Iris. The species `y` are **not** used by k-means.
-- **L7** Looks for 3 clusters.
-- **L8** A random generator. Seed `0` makes the result the same every run.
-- **L9** Picks `k` different random flowers as the starting centroids.
-- **L10** Repeats the two k-means steps 100 times, which is plenty for Iris to settle.
-- **L11** The distance from every flower to every centroid. `X[:, None]` adds an axis so NumPy subtracts every centroid from every flower: one row per flower, one column per centroid.
-- **L12** **Assign step:** every flower joins its nearest centroid.
-- **L13** **Update step:** every centroid moves to the mean of its flowers.
-- **L15-16** Prints the centroids.
-- **L17** Prints the cluster number of every flower. The first 50 flowers are setosa, and they all land in the same cluster.
-
----
-
-# 10. Evaluation with confusion matrices and graphs — [evaluation/](evaluation/)
-
-The [working/](working/) programs only print accuracy. The [evaluation/](evaluation/) programs use the same code, and add:
+Programs 4-7 only print accuracy. The [evaluation/](evaluation/) programs use the same code, and add:
 
 - a **confusion matrix**, printed and drawn as a graph;
 - a **classification report**: precision, recall, F1-score and support for each class.
@@ -1086,7 +958,7 @@ Each run saves its graph as a PNG in the folder you run it from, and opens it in
   - `ConfusionMatrixDisplay` draws the table as a picture.
 - **L9-11** Loads Iris and splits off 20% as the test set.
 - **L13** Asks for `k`. `int(...)` turns the typed text into a number.
-- **L15-20** kNN, the same as [working/knn_iris.py](working/knn_iris.py).
+- **L15-20** kNN, the same as [knn.py](knn.py).
 - **L22** Prints the accuracy.
 - **L23-24** Prints the confusion matrix. Rows and columns are in species order: setosa, versicolor, virginica.
 - **L25-26** Prints the report. `target_names` shows species names instead of `0`, `1`, `2`.
@@ -1099,8 +971,8 @@ Each run saves its graph as a PNG in the folder you run it from, and opens it in
 
 - **L1-5** Imports.
 - **L7-9** Loads Iris and splits it.
-- **L11-16** Training, the same as [working/naive_bayes_iris.py](working/naive_bayes_iris.py).
-- **L18-25** Prediction, the same as [working/naive_bayes_iris.py](working/naive_bayes_iris.py).
+- **L11-16** Training, the same as [naive_bayes.py](naive_bayes.py).
+- **L18-25** Prediction, the same as [naive_bayes.py](naive_bayes.py).
 - **L27-31** Prints the accuracy, the confusion matrix and the report.
 - **L33-36** Draws, saves and shows the confusion matrix.
 
@@ -1111,7 +983,7 @@ Each run saves its graph as a PNG in the folder you run it from, and opens it in
 - **L13-15** Rescales the features using the training set's mean and standard deviation.
 - **L17** Asks for the learning rate. `float(...)` allows decimals like `0.1`.
 - **L18** Asks for the number of iterations.
-- **L20-25** Training, the same as [working/logistic_regression_iris.py](working/logistic_regression_iris.py).
+- **L20-25** Training, the same as [logistic_regression.py](logistic_regression.py).
 - **L27-28** Predicts the test flowers.
 - **L30-35** Prints the weights, the accuracy, the confusion matrix and the report.
 - **L37-40** Draws, saves and shows the confusion matrix.
@@ -1121,7 +993,7 @@ Each run saves its graph as a PNG in the folder you run it from, and opens it in
 - **L1-4** Imports.
 - **L6-7** Loads Iris.
 - **L9** Asks for the number of clusters `k`.
-- **L11-16** K-means, the same as [working/kmeans_iris.py](working/kmeans_iris.py).
+- **L11-16** K-means, the same as [kmeans.py](kmeans.py).
 - **L18-19** Prints the centroids.
 - **L20-21** K-means has no labels, so there is no real confusion matrix. Instead, `confusion_matrix(y, labels)` counts how many flowers of each species landed in each cluster. It always makes a square table, so `[:3, :k]` keeps the 3 species rows and the `k` cluster columns. A good clustering puts each species mostly in one cluster.
 - **L23-24** Plots the flowers by petal length and width, one colour per cluster.
