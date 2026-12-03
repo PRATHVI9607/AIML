@@ -1,19 +1,27 @@
 import math
-leaves = [3, 5, 6, 9, 1, 2, 0, -1]
 
-def alpha_beta(node, depth, alpha, beta, maximizing):
-    if depth == 0:
-        return leaves[node - len(leaves)]
+
+def alpha_beta(values, branching, alpha, beta, maximizing):
+    if not branching:
+        return values[0]
+    size = len(values) // branching[0]
     best = -math.inf if maximizing else math.inf
-    for child in (node * 2, node * 2 + 1):
-        score = alpha_beta(child, depth - 1, alpha, beta, not maximizing)
+    for start in range(0, len(values), size):
+        score = alpha_beta(values[start:start + size], branching[1:], alpha, beta, not maximizing)
         if maximizing:
             best, alpha = max(best, score), max(alpha, score)
         else:
             best, beta = min(best, score), min(beta, score)
-        if beta <= alpha and child == node * 2:
-            print(f'Pruned at node {node}: alpha={alpha} >= beta={beta}')
+        if beta <= alpha and start + size < len(values):
+            print(f'Pruned {values[start + size:]}: alpha={alpha} >= beta={beta}')
             break
     return best
 
-print('Best value:', alpha_beta(1, 3, -math.inf, math.inf, True))
+
+branching = [int(v) for v in input('Branching factor at each level, top to bottom (e.g. 3 2): ').split()]
+leaves = [int(v) for v in input('Leaf values, left to right: ').split()]
+
+if any(b < 1 for b in branching) or len(leaves) != math.prod(branching):
+    print(f'Invalid input: branching factors must be at least 1, and you need exactly {math.prod(branching)} leaves.')
+else:
+    print('Best value:', alpha_beta(leaves, branching, -math.inf, math.inf, True))

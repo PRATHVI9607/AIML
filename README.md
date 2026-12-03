@@ -11,7 +11,7 @@ Classic Artificial Intelligence and Machine Learning algorithms written from scr
 | # | Program | Topic | Type |
 |---|---------|-------|------|
 | 1 | [tictactoe.py](tictactoe.py) | Minimax game search (play against the computer) | Adversarial search |
-| 2 | [alpha_beta.py](alpha_beta.py) | Minimax with Alpha-Beta pruning on a fixed tree | Adversarial search |
+| 2 | [alpha_beta.py](alpha_beta.py) | Minimax with Alpha-Beta pruning on a tree you type in (any branching factor per level) | Adversarial search |
 | 3 | [hill_climbing.py](hill_climbing.py) | Hill climbing to maximize a single-variable function $f(x)$ | Local search / optimization |
 | 4 | [knn.py](knn.py) | k-Nearest Neighbours classifier | Supervised learning |
 | 5 | [kmeans.py](kmeans.py) | K-Means clustering | Unsupervised learning |
@@ -219,61 +219,111 @@ The real value of the game is always somewhere in the window $[\alpha, \beta]$.
 - **Worst case:** if the best moves happen to be checked last, nothing is pruned and the cost stays $O(b^d)$.
 - **Best case:** if the best moves are checked first, the cost drops to about $O(b^{d/2})$. That means you can search **twice as deep** in the same time.
 
-## The tree used in the program
+## How the program builds the tree
 
-The tree is a full binary tree of depth 3 with **heap numbering**: the root is node 1, and the children of node `n` are `2n` and `2n+1`. With this numbering, no tree structure has to be stored.
+The program asks for two things:
+
+1. **The branching factor at each level**, top to bottom. `3 2` means the root has 3 children and each of those has 2 children. Each level can have a different branching factor.
+2. **The leaf values**, left to right. There must be exactly as many as the branching factors multiplied together: `3 2` needs 3 × 2 = 6 leaves.
+
+At each level, the program cuts the list of leaves into that many **equal groups**, one per child. A group with no branching factors left is a single leaf. Levels alternate: the root is MAX, its children MIN, their children MAX, and so on.
+
+For example, branching `3 2` with leaves `3 12 8 2 4 6`:
 
 ```
-Level 0 (MAX)                    1
-                          /             \
-Level 1 (MIN)            2               3
-                      /     \         /     \
-Level 2 (MAX)        4       5       6       7
-                    / \     / \     / \     / \
-Level 3 (leaves)   8   9  10  11  12  13  14  15
-values:            3   5   6   9   1   2   0  -1
+Level 0 (MAX)            [3 12 8 2 4 6]
+                     /         |         \
+Level 1 (MIN)    [3 12]      [8 2]      [4 6]
+                  /  \        /  \       /  \
+Level 2          3   12      8    2     4    6
+```
+
+The example tree, branching `2 2 2` with leaves `3 5 6 9 1 2 0 -1`:
+
+```
+Level 0 (MAX)              [3 5 6 9 1 2 0 -1]
+                         /                    \
+Level 1 (MIN)      [3 5 6 9]                [1 2 0 -1]
+                   /       \                /        \
+Level 2 (MAX)   [3 5]     [6 9]          [1 2]      [0 -1]
+                /  \      /  \           /  \       /   \
+Level 3        3    5    6    9         1    2     0    -1
 ```
 
 ### Step-by-step trace
 
-1. Node 4 (MAX) = max(3, 5) = **5**. Node 2 (MIN) now knows it can force ≤ 5, so β = 5.
-2. Node 5 (MAX, with α = −∞ and β = 5) sees leaf 10 = **6**, so α = 6. Now α = 6 ≥ β = 5: **prune leaf 11 (value 9)**. MIN at node 2 already has 5, so it would never allow a node worth ≥ 6.
-3. Node 2 = min(5, 6) = **5**. The root (MAX) now has α = 5.
-4. Node 6 (MAX, with α = 5 and β = +∞) = max(1, 2) = **2**. Node 3 (MIN) sets β = 2. Now β = 2 ≤ α = 5: **prune node 7 (leaves 0 and −1)**. MAX at the root already has 5, so a branch worth ≤ 2 is useless.
+1. `[3 5]` (MAX) = max(3, 5) = **5**. Its parent `[3 5 6 9]` (MIN) now knows it can force ≤ 5, so β = 5.
+2. `[6 9]` (MAX, with α = −∞ and β = 5) sees **6**, so α = 6. Now α = 6 ≥ β = 5: **prune `[9]`**. MIN already has 5, so it would never allow a branch worth ≥ 6.
+3. `[3 5 6 9]` = min(5, 6) = **5**. The root (MAX) now has α = 5.
+4. `[1 2]` (MAX, with α = 5 and β = +∞) = max(1, 2) = **2**. Its parent `[1 2 0 -1]` (MIN) sets β = 2. Now β = 2 ≤ α = 5: **prune `[0 -1]`**. MAX at the root already has 5, so a branch worth ≤ 2 is useless.
 5. Root = max(5, 2) = **5**.
 
 Three of the 8 leaves were never looked at, and the answer is still exactly what full Minimax gives.
 
-Output:
-
 ```
-Pruned at node 5: alpha=6 >= beta=5
-Pruned at node 3: alpha=5 >= beta=2
+Branching factor at each level, top to bottom (e.g. 3 2): 2 2 2
+Leaf values, left to right: 3 5 6 9 1 2 0 -1
+Pruned [9]: alpha=6 >= beta=5
+Pruned [0, -1]: alpha=5 >= beta=2
 Best value: 5
 ```
 
+The classic textbook tree, branching `3 3`:
+
+```
+Branching factor at each level, top to bottom (e.g. 3 2): 3 3
+Leaf values, left to right: 3 12 8 2 4 6 14 5 2
+Pruned [4, 6]: alpha=3 >= beta=2
+Best value: 3
+```
+
+The first MIN node `[3 12 8]` is worth 3, so the root has α = 3. The second MIN node sees 2 first, so it can force ≤ 2. MAX already has 3, so the rest of that node, `[4, 6]`, is skipped.
+
+20 leaves, branching `2 5 2` (2 × 5 × 2 = 20):
+
+```
+Branching factor at each level, top to bottom (e.g. 3 2): 2 5 2
+Leaf values, left to right: 4 8 15 16 23 42 7 1 9 3 12 5 6 2 11 19 13 17 10 14
+Pruned [16]: alpha=15 >= beta=8
+Pruned [42]: alpha=23 >= beta=8
+Pruned [3]: alpha=9 >= beta=7
+Pruned [11, 19, 13, 17, 10, 14]: alpha=7 >= beta=6
+Best value: 7
+```
+
+Each "Pruned" line shows the leaves that were skipped.
+
 ## Line by line
 
-- **L1** `import math` is needed for `math.inf` (infinity).
-- **L2** `leaves = [...]` holds the values of the 8 leaves, nodes 8 to 15, from left to right.
-- **L4** `alpha_beta(node, depth, alpha, beta, maximizing)` takes:
-  - `node`: the heap number.
-  - `depth`: how many levels remain below this node.
-  - `alpha` and `beta`: the current window.
+- **L1** `import math` is needed for `math.inf` (infinity) and `math.prod` (multiplying a list of numbers).
+- **L4** `alpha_beta(values, branching, alpha, beta, maximizing)` takes:
+  - `values`: the leaves under this node;
+  - `branching`: the branching factors of the levels **below** this node;
+  - `alpha` and `beta`: the current window;
   - `maximizing`: `True` for a MAX node.
-- **L5-6** `if depth == 0:` means this is a leaf. Leaves are nodes 8 to 15, so `node - len(leaves)` (`node - 8`) turns the node number into a list index from 0 to 7.
-- **L7** `best` starts at the worst possible value: $-\infty$ for MAX and $+\infty$ for MIN.
-- **L8** `for child in (node * 2, node * 2 + 1):` visits the left child, then the right child.
-- **L9** Recurses into the child with one fewer level, the same window, and the other player.
-- **L10-11** **MAX node:** `best` becomes the larger value, and `alpha` is raised, because MAX is now guaranteed at least this score.
-- **L12-13** **MIN node:** `best` becomes the smaller value, and `beta` is lowered, because MIN can now force at most this score.
-- **L14** `if beta <= alpha and child == node * 2:` is the pruning condition.
-  - `beta <= alpha` means the rest of this node cannot matter.
-  - `child == node * 2` checks that we have only seen the **left** child, so there is still a right child to skip. After the right child the loop ends anyway, so there would be nothing to prune.
-- **L15** Prints the node where pruning happened, with its `alpha` and `beta`.
-- **L16** `break` skips the remaining child. **This is the actual pruning.**
-- **L17** Returns the node's value.
-- **L19** Starts at the root: node 1, 3 levels to the leaves, window $(-\infty, +\infty)$, MAX to move. Prints the result.
+- **L5-6** `if not branching:` means there are no levels below, so this node is a single leaf. Return its value.
+- **L7** `size` is how many leaves each child gets. With 6 leaves and a branching factor of 3, each child gets 2.
+- **L8** `best` starts at the worst possible value: $-\infty$ for MAX and $+\infty$ for MIN.
+- **L9** `range(0, len(values), size)` gives the start of each child's group: 0, `size`, `2 * size`, and so on.
+- **L10** Recurses into one child:
+  - `values[start:start + size]` is that child's group of leaves;
+  - `branching[1:]` drops the current level's branching factor, leaving the levels below the child;
+  - the window stays the same, and it is the other player's turn.
+- **L11-12** **MAX node:** `best` becomes the larger value, and `alpha` is raised, because MAX is now guaranteed at least this score.
+- **L13-14** **MIN node:** `best` becomes the smaller value, and `beta` is lowered, because MIN can now force at most this score.
+- **L15** `if beta <= alpha and start + size < len(values):` is the pruning condition.
+  - `beta <= alpha` means the remaining children cannot matter.
+  - `start + size < len(values)` checks that there **are** remaining children. After the last child there is nothing left to prune.
+- **L16** Prints the skipped leaves (everything after this child, `values[start + size:]`) and the `alpha` and `beta` that caused it.
+- **L17** `break` skips all the remaining children. **This is the actual pruning.**
+- **L18** Returns the node's value.
+- **L21** Reads the branching factors. `.split()` cuts the text at the spaces, and `int(v)` turns each piece into a number.
+- **L22** Reads the leaf values the same way.
+- **L24** Checks the input:
+  - every branching factor must be at least 1;
+  - `math.prod(branching)` multiplies the branching factors together. The number of leaves must equal that product, or the leaves can't be split into equal groups.
+- **L25** If the input is wrong, prints how many leaves are needed.
+- **L26-27** Otherwise, start at the root with all the leaves and all the branching factors, window $(-\infty, +\infty)$, MAX to move, and print the result.
 
 `alpha` and `beta` are plain numbers passed **by value**. Each call has its own copy, so a tightened window only affects that node's own children, never its siblings. That is exactly how the algorithm is defined.
 
